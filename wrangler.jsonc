@@ -20,8 +20,15 @@
   ],
   "vars": {
     // The studio's time zone: "today" and opening hours are worked out in this zone.
-    "STUDIO_TZ": "Europe/London"
+    "STUDIO_TZ": "Europe/London",
+    // Used for links inside emails and texts.
+    "SITE_URL": "https://bookthelook.fsdportfolio.com",
+    // Sender for real emails. The domain must be verified in Resend.
+    // Real emails are only sent when the RESEND_API_KEY secret is set.
+    "MAIL_FROM": "Book the Look <bookings@bookthelook.fsdportfolio.com>"
   },
+  // Runs the reminder job every hour (free on Workers). See worker/lib/reminders.ts.
+  "triggers": { "crons": ["7 * * * *"] },
   "routes": [{ "pattern": "bookthelook.fsdportfolio.com", "custom_domain": true }],
   "observability": { "enabled": true }
 }

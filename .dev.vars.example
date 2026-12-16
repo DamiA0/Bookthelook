@@ -2,3 +2,7 @@
 ADMIN_EMAIL="you@example.com"
 ADMIN_PASSWORD_HASH="pbkdf2$100000$...$..."
 SESSION_SECRET="random-32-byte-base64"
+
+# Optional: real email via Resend (leave empty for on-site inbox only)
+RESEND_API_KEY=
+SITE_URL=http://localhost:5173

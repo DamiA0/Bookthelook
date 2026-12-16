@@ -5,9 +5,11 @@ import { addDays, fmtDuration, fmtPrice, fmtTime, nowIn } from '../../../shared/
 import { adminApi } from '../../lib/api';
 import ActionDialog from './ActionDialog';
 import Availability from './Availability';
+import MessageDialog from './MessageDialog';
+import Outbox from './Outbox';
 import { STATUS_LABEL, longDate, shortDate, type ShownStatus } from './format';
 
-type Tab = 'requests' | 'upcoming' | 'all' | 'availability';
+type Tab = 'requests' | 'upcoming' | 'all' | 'messages' | 'availability';
 const today = () => nowIn('Europe/London').date;
 
 // Past confirmed bookings are shown as "completed".
@@ -22,6 +24,8 @@ export default function Dashboard() {
   const [filter, setFilter] = useState<'all' | ShownStatus>('all');
   const [q, setQ] = useState('');
   const [error, setError] = useState('');
+  const [messageTo, setMessageTo] = useState<AdminBooking | null>(null);
+  const [sentCount, setSentCount] = useState(0); // bumps to refresh the Messages tab
 
   // Check sign-in, then load bookings. A 401 sends the user to the login page.
   useEffect(() => {
@@ -71,7 +75,7 @@ export default function Dashboard() {
 
       <div className="wrap section">
         <nav className="tabs" role="tablist">
-          {([['requests', `Requests (${pending.length})`], ['upcoming', 'Upcoming'], ['all', 'All bookings'], ['availability', 'Availability']] as [Tab, string][]).map(([id, label]) => (
+          {([['requests', `Requests (${pending.length})`], ['upcoming', 'Upcoming'], ['all', 'All bookings'], ['messages', 'Messages'], ['availability', 'Availability']] as [Tab, string][]).map(([id, label]) => (
             <button key={id} role="tab" aria-selected={tab === id} className={`tab ${tab === id ? 'on' : ''}`} onClick={() => setTab(id)}>{label}</button>
           ))}
         </nav>
@@ -89,6 +93,7 @@ export default function Dashboard() {
             <div className="req-actions">
               <button className="btn small" onClick={() => open(b, 'confirm')}>Confirm</button>
               <button className="btn small ghost" onClick={() => open(b, 'decline')}>Decline</button>
+              <button className="btn small ghost" onClick={() => setMessageTo(b)}>Message</button>
             </div>
           </article>
         )) : <div className="empty"><h3>All caught up</h3><p className="muted">New booking requests will appear here.</p></div>)}
@@ -100,6 +105,7 @@ export default function Dashboard() {
               <div key={b.id} className="sched">
                 <div className="time"><b>{fmtTime(b.startMin)}</b><span>{fmtTime(b.startMin + b.durationMin)}</span></div>
                 <div className="grow"><b>{b.name}</b> · {b.serviceName}<div className="muted small">{b.phone} · {b.ref}</div></div>
+                <button className="btn small ghost" onClick={() => setMessageTo(b)}>Message</button>
                 <button className="btn small ghost danger-text" onClick={() => open(b, 'cancel')}>Cancel</button>
               </div>
             ))}
@@ -131,6 +137,7 @@ export default function Dashboard() {
                         <td className="actions">
                           {b.status === 'pending' && <><button className="btn small" onClick={() => open(b, 'confirm')}>Confirm</button><button className="btn small ghost" onClick={() => open(b, 'decline')}>Decline</button></>}
                           {s === 'confirmed' && <button className="btn small ghost danger-text" onClick={() => open(b, 'cancel')}>Cancel</button>}
+                          <button className="btn small ghost" onClick={() => setMessageTo(b)}>Message</button>
                         </td>
                       </tr>
                     );
@@ -142,15 +149,17 @@ export default function Dashboard() {
           </>
         )}
 
+        {tab === 'messages' && <Outbox version={sentCount} />}
         {tab === 'availability' && <Availability />}
       </div>
 
       {dialog && (
         <ActionDialog booking={dialog.b} action={dialog.action}
           run={(note) => adminApi.act(dialog.b.id, dialog.action, note)}
-          onDone={(b) => { replace(b); setDialog(null); }}
+          onDone={(b) => { replace(b); setDialog(null); setSentCount((n) => n + 1); }}
           onClose={() => setDialog(null)} />
       )}
+      {messageTo && <MessageDialog booking={messageTo} onClose={() => setMessageTo(null)} onSent={() => setSentCount((n) => n + 1)} />}
     </>
   );
 }

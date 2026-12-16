@@ -1,4 +1,4 @@
-import type { AdminBooking, ApiError, Booking, BookingAction, BookingRequest, DaySlots, MonthAvailability, Schedule, Service, WeeklyHours } from '../../shared/types';
+import type { AdminBooking, ApiError, Booking, BookingAction, BookingRequest, CustomMessage, DaySlots, Message, MonthAvailability, OutboxMessage, Schedule, Service, WeeklyHours } from '../../shared/types';
 
 // Thin wrappers around fetch so pages get typed data and readable errors.
 export class ApiFail extends Error {
@@ -32,6 +32,7 @@ export const api = {
     call<DaySlots>(`/availability/${date}?serviceId=${encodeURIComponent(serviceId)}&addons=${addons.join(',')}`),
   book: (req: BookingRequest) => call<Booking>('/bookings', { method: 'POST', body: JSON.stringify(req) }),
   booking: (id: string) => call<Booking>(`/bookings/${encodeURIComponent(id)}`),
+  messages: (id: string) => call<Message[]>(`/bookings/${encodeURIComponent(id)}/messages`),
 };
 
 const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
@@ -42,6 +43,9 @@ export const adminApi = {
   logout: () => call<{ ok: true }>('/admin/logout', send('POST', {})),
   bookings: () => call<AdminBooking[]>('/admin/bookings'),
   act: (id: string, action: BookingAction, note: string) => call<AdminBooking>(`/admin/bookings/${id}/${action}`, send('POST', { note })),
+  message: (id: string, m: CustomMessage) => call<Message[]>(`/admin/bookings/${id}/message`, send('POST', m)),
+  outbox: () => call<OutboxMessage[]>('/admin/messages'),
+  messageBody: (id: string) => call<{ html: string | null; text: string }>(`/admin/messages/${id}`),
   schedule: () => call<Schedule>('/admin/schedule'),
   saveHours: (hours: WeeklyHours) => call<Schedule>('/admin/hours', send('PUT', { hours })),
   addTimeOff: (date: string, reason: string) => call<Schedule>('/admin/time-off', send('POST', { date, reason })),

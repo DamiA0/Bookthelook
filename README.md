@@ -13,6 +13,9 @@ A full-stack booking demo for an invented hair studio (braids, cornrows, locs, n
 | Database | Cloudflare D1 (SQLite) | Free tier, never sleeps, SQL constraints prevent double-booking |
 | Hosting | One Cloudflare Worker serves the site and `/api/*` | One deploy, one config, free |
 | App | PWA via vite-plugin-pwa (Workbox) | Installable on phones; the app shell and service list work offline |
+| Email | Resend (free tier, 100 a day) | Simple HTTP API that works from Workers |
+| Texts | On-site demo inbox | There's no free SMS service; the code has one function to swap for a paid one |
+| Reminders | Cloudflare Cron Trigger (hourly) | Free, built into Workers |
 
 ## How double-booking is prevented
 
@@ -38,6 +41,29 @@ Each service lists the add-ons it offers. An add-on either has a set price or is
 - Tap a look to open it larger, with Previous/Next and "Book this look".
 - On phones, each category becomes a row you swipe sideways.
 
+## Emails and texts
+
+| When | Email | Text |
+| --- | --- | --- |
+| Booking requested | "We've received your request" | No |
+| Owner confirms, declines or cancels | Yes, with the owner's note | Yes |
+| Day before a confirmed appointment | Reminder | Reminder |
+| Owner writes a message | Optional | Optional |
+
+- Every message is saved in a `messages` table, and customers see theirs on their booking page.
+- On that page, email and phone numbers are partly hidden. Email bodies are shown in a sandboxed iframe, and customer input is escaped before it goes into an email.
+- Real emails are sent only when the `RESEND_API_KEY` secret is set. Without it, emails only appear in the on-site inbox.
+- Because anyone can type any address into a public demo, real emails are capped at 5 per address and 80 in total per day.
+- The reminder job runs hourly. Between 10:00 and 20:00 studio time, it sends reminders for tomorrow's confirmed appointments.
+- The job marks each booking with `UPDATE ... RETURNING` before sending, so each reminder goes out once.
+- To test the reminder job locally, run `curl "http://localhost:5173/cdn-cgi/handler/scheduled"`.
+
+To send real emails:
+
+1. Create a free Resend account and verify the domain `bookthelook.fsdportfolio.com` by adding the DNS records Resend shows in Cloudflare.
+2. Create an API key in Resend.
+3. Run `npx wrangler secret put RESEND_API_KEY` and paste the key.
+
 ## Admin (Studio)
 
 Sign in at `/admin`. The dashboard has:
@@ -45,6 +71,8 @@ Sign in at `/admin`. The dashboard has:
 - **Requests:** confirm or decline pending bookings, with an optional note. Declining releases the time.
 - **Upcoming:** confirmed appointments grouped by day, with Cancel (also releases the time).
 - **All bookings:** search and filter by status.
+- **Message:** on any booking, send your own message by email, text or both.
+- **Messages:** every email and text sent, with a preview.
 - **Availability:** set weekly working hours and add or remove days off. The customer calendar and the footer update straight away.
 
 Security:
@@ -98,6 +126,6 @@ archive/     First plain-JavaScript prototype (kept for reference)
 - [x] Phase 1: Services, availability calendar, guest booking, double-booking protection
 - [x] Phase 2: Admin sign-in, dashboard, owner-controlled availability
 - [x] Phase 3: PWA, add-ons, gallery
-- [ ] Phase 4: Email notifications and reminders
+- [x] Phase 4: Email and text notifications, owner messages, day-before reminders
 - [ ] Phase 5: Help centre (scripted answers + AI)
 - [ ] Phase 6: Customer accounts

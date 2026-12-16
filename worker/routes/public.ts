@@ -3,6 +3,10 @@ import { blocksFor, daysInMonth, isDate, isMonth } from '../../shared/time';
 import { quote } from '../../shared/pricing';
 import type { Booking, BookingRequest, DaySlots, MonthAvailability } from '../../shared/types';
 import { addonsFor, parseIds } from '../lib/bookingAddons';
+import { loadBooking } from '../lib/bookings';
+import { notify } from '../lib/notify';
+import { mask } from '../lib/templates';
+import type { Message } from '../../shared/types';
 import { dayStatus, loadCtx, startsOn } from '../lib/availability';
 import { getService, listServices } from '../lib/services';
 
@@ -115,6 +119,9 @@ publicRoutes.post('/bookings', async (c) => {
     durationMin: q.durationMin, pricePence: q.pricePence, hasTbc: q.hasTbc, addons: q.chosen.map((a) => ({ id: a.id, name: a.name, pricePence: a.pricePence })),
     name: req.name.trim(), status: 'pending',
   };
+  // "We've received your request" email. notify() never throws, so the booking stands either way.
+  const full = await loadBooking(db, id);
+  if (full) await notify(c.env, full, 'received');
   return c.json(booking, 201);
 });
 
@@ -132,4 +139,20 @@ publicRoutes.get('/bookings/:id', async (c) => {
     addons: (await addonsFor(c.env.DB, [row.id])).get(row.id) ?? [], name: row.customer_name, status: row.status,
   };
   return c.json(booking);
+});
+
+
+// The customer's inbox for this booking: every email and text sent about it.
+// Like the booking page, it's only reachable with the random booking id.
+publicRoutes.get('/bookings/:id/messages', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT id, booking_id, channel, kind, to_addr, subject, body_text, body_html, delivery, created_at
+     FROM messages WHERE booking_id = ?1 ORDER BY created_at DESC`
+  ).bind(c.req.param('id')).all<Record<string, string>>();
+  const list: Message[] = results.map((r) => ({
+    id: r.id, bookingId: r.booking_id, channel: r.channel as Message['channel'], kind: r.kind as Message['kind'],
+    to: mask(r.channel as Message['channel'], r.to_addr), subject: r.subject, text: r.body_text, html: r.body_html,
+    delivery: r.delivery as Message['delivery'], createdAt: r.created_at,
+  }));
+  return c.json(list);
 });

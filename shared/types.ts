@@ -73,6 +73,29 @@ export type AdminBooking = Booking & {
 
 export type BookingAction = 'confirm' | 'decline' | 'cancel';
 
+// ---- Messages (emails and texts) ----
+export type Channel = 'email' | 'sms';
+export type MessageKind = 'received' | 'confirmed' | 'declined' | 'cancelled' | 'reminder' | 'custom';
+export type Delivery = 'sent' | 'demo' | 'limited' | 'failed';
+
+export type Message = {
+  id: string;
+  bookingId: string;
+  channel: Channel;
+  kind: MessageKind;
+  to: string;
+  subject: string | null;
+  text: string;
+  html: string | null;
+  delivery: Delivery;
+  createdAt: string;
+};
+
+/** Outbox row for the dashboard (no HTML body, plus who it was for). */
+export type OutboxMessage = Omit<Message, 'html'> & { ref: string; customerName: string };
+
+export type CustomMessage = { channels: Channel[]; subject?: string; body: string };
+
 /** Index 0 = Sunday. null = not working that day. */
 export type WeeklyHours = ({ openMin: number; closeMin: number } | null)[];
 

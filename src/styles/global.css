@@ -316,3 +316,30 @@ button.chip { background: none; cursor: pointer; font-family: inherit; }
 .install-tip { position: absolute; top: calc(100% + 8px); right: 0; width: 220px; background: var(--card); color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; font-size: 14px; box-shadow: 0 12px 30px -10px rgba(0, 0, 0, .4); z-index: 5; }
 
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* Messages (customer inbox and studio outbox) */
+.tick.declined, .tick.cancelled { background: var(--soft); color: var(--muted); }
+.inbox { margin-top: 24px; }
+.inbox h2 { margin: 0; }
+.msgs { display: grid; gap: 12px; margin-top: 14px; }
+.sms { background: var(--soft); border-radius: 16px; padding: 12px 14px; }
+.sms-head { display: flex; justify-content: space-between; gap: 10px; font-size: 12px; color: var(--muted); margin-bottom: 6px; }
+.bubble { margin: 0; background: #e9e9ee; color: #111; border-radius: 18px 18px 18px 4px; padding: 10px 14px; max-width: 85%; font-size: 15px; line-height: 1.45; white-space: pre-wrap; }
+.mail { border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--card); }
+.mail-head { display: flex; gap: 12px; align-items: center; width: 100%; background: none; border: 0; padding: 12px 14px; text-align: left; color: var(--ink); font: inherit; cursor: pointer; min-height: 56px; }
+.mail-icon { font-size: 20px; color: var(--gold-ink); }
+.mail-frame { display: block; width: 100%; height: 620px; border: 0; border-top: 1px solid var(--line); background: #f6eff2; }
+.channels { border: 0; padding: 0; margin: 0 0 12px; gap: 18px; }
+.channels legend { margin-bottom: 4px; }
+.outbox { list-style: none; padding: 0; margin: 12px 0 0; }
+.outbox li { border-bottom: 1px solid var(--line); }
+.out-row { display: flex; gap: 12px; align-items: center; width: 100%; background: none; border: 0; padding: 12px 4px; text-align: left; color: var(--ink); font: inherit; cursor: pointer; min-height: 56px; }
+.out-row .grow { min-width: 0; }
+.clip { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.nowrap { white-space: nowrap; }
+.out-body { padding: 0 4px 14px; }
+.ch { font-size: 18px; width: 28px; text-align: center; flex: none; }
+.dl { font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 99px; white-space: nowrap; background: var(--soft); color: var(--muted); }
+.dl-sent { color: var(--ok); }
+.dl-failed, .dl-limited { color: var(--bad); }
+@media (max-width: 640px) { .out-row { flex-wrap: wrap; } .out-row .grow { flex-basis: calc(100% - 40px); } }

@@ -1,6 +1,7 @@
 import { Hono } from 'hono';
 import { publicRoutes } from './routes/public';
 import { adminRoutes } from './routes/admin';
+import { sendReminders } from './lib/reminders';
 
 // The API. Every route here lives under /api; all other paths are served
 // from the built React app (see "assets" in wrangler.jsonc).
@@ -16,4 +17,10 @@ app.onError((err, c) => {
   return c.json({ error: 'Something went wrong. Please try again.' }, 500);
 });
 
-export default app;
+export default {
+  fetch: app.fetch,
+  // Called by the hourly Cron Trigger.
+  async scheduled(_event, env, ctx) {
+    ctx.waitUntil(sendReminders(env).then((n) => console.log(`reminders sent: ${n}`)));
+  },
+} satisfies ExportedHandler<Env>;

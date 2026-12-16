@@ -1,8 +1,10 @@
 import { Hono, type Context } from 'hono';
 import { csrf } from 'hono/csrf';
 import { isDate } from '../../shared/time';
-import type { AdminBooking, BookingAction, Schedule, WeeklyHours } from '../../shared/types';
+import type { AdminBooking, BookingAction, Channel, CustomMessage, OutboxMessage, Schedule, WeeklyHours } from '../../shared/types';
 import { addonsFor } from '../lib/bookingAddons';
+import { loadBooking, SELECT, toAdmin, type Row } from '../lib/bookings';
+import { notify, notifyCustom } from '../lib/notify';
 import { checkLogin, endSession, isAdmin, isLockedOut, requireAdmin, startSession } from '../lib/auth';
 
 export const adminRoutes = new Hono<{ Bindings: Env }>();
@@ -34,17 +36,6 @@ adminRoutes.get('/me', async (c) => c.json({ admin: await isAdmin(c) }));
 // Everything below needs a signed-in admin.
 adminRoutes.use('*', requireAdmin);
 
-type Row = {
-  id: string; ref: string; service_id: string; service_name: string; date: string; start_min: number; duration_min: number;
-  price_pence: number; customer_name: string; customer_email: string; customer_phone: string; notes: string;
-  status: AdminBooking['status']; has_tbc: number; owner_note: string; created_at: string; decided_at: string | null;
-};
-const toAdmin = (r: Row, addons: AdminBooking['addons'] = []): AdminBooking => ({
-  id: r.id, ref: r.ref, serviceId: r.service_id, serviceName: r.service_name, date: r.date, startMin: r.start_min,
-  durationMin: r.duration_min, pricePence: r.price_pence, hasTbc: !!r.has_tbc, addons, name: r.customer_name, email: r.customer_email,
-  phone: r.customer_phone, notes: r.notes, status: r.status, ownerNote: r.owner_note, createdAt: r.created_at, decidedAt: r.decided_at,
-});
-const SELECT = `SELECT b.*, s.name AS service_name FROM bookings b JOIN services s ON s.id = b.service_id`;
 
 adminRoutes.get('/bookings', async (c) => {
   const { results } = await c.env.DB.prepare(`${SELECT} ORDER BY b.date DESC, b.start_min DESC LIMIT 1000`).all<Row>();
@@ -52,8 +43,24 @@ adminRoutes.get('/bookings', async (c) => {
   return c.json(results.map((r) => toAdmin(r, addons.get(r.id))));
 });
 
+// Must come before /bookings/:id/:action, or "message" would be treated as an action.
+const CHANNELS: Channel[] = ['email', 'sms'];
+
+// The owner writes their own message to a customer, by email, text or both.
+adminRoutes.post('/bookings/:id/message', async (c) => {
+  const { channels, subject = '', body: text = '' } = await body<Partial<CustomMessage>>(c);
+  const chosen = Array.isArray(channels) ? CHANNELS.filter((ch) => channels.includes(ch)) : [];
+  if (!chosen.length) return c.json({ error: 'Choose email, text or both.' }, 400);
+  if (typeof text !== 'string' || !text.trim() || text.length > 1000) return c.json({ error: 'Write a message (1000 characters max).' }, 400);
+  if (typeof subject !== 'string' || subject.length > 120) return c.json({ error: 'Subject is too long (120 characters max).' }, 400);
+  const booking = await loadBooking(c.env.DB, c.req.param('id'));
+  if (!booking) return c.json({ error: 'Booking not found' }, 404);
+  const sent = await notifyCustom(c.env, booking, chosen, subject.trim() || 'A message from the studio', text);
+  return c.json(sent, 201);
+});
+
 // Allowed status changes: confirm or decline a request; cancel a request or confirmed booking.
-const NEXT: Record<BookingAction, { from: AdminBooking['status'][]; to: AdminBooking['status'] }> = {
+const NEXT: Record<BookingAction, { from: AdminBooking['status'][]; to: 'confirmed' | 'declined' | 'cancelled' }> = {
   confirm: { from: ['pending'], to: 'confirmed' },
   decline: { from: ['pending'], to: 'declined' },
   cancel: { from: ['pending', 'confirmed'], to: 'cancelled' },
@@ -80,8 +87,33 @@ adminRoutes.post('/bookings/:id/:action', async (c) => {
 
   const [update] = await db.batch(stmts);
   if (!update.meta.changes) return c.json({ error: `This booking can't be ${rule.to} (it may already have been changed).` }, 409);
-  const row = await db.prepare(`${SELECT} WHERE b.id = ?1`).bind(id).first<Row>();
-  return c.json(toAdmin(row!, (await addonsFor(db, [id])).get(id)));
+  const booking = (await loadBooking(db, id))!;
+  // Email + text to the customer, including the owner's note if there is one.
+  await notify(c.env, booking, rule.to, String(note));
+  return c.json(booking);
+});
+
+// ---- Messages ----
+
+// Everything sent recently (newest first), without the HTML bodies to keep it light.
+adminRoutes.get('/messages', async (c) => {
+  const { results } = await c.env.DB.prepare(
+    `SELECT m.id, m.booking_id, m.channel, m.kind, m.to_addr, m.subject, m.body_text, m.delivery, m.created_at, b.ref, b.customer_name
+     FROM messages m JOIN bookings b ON b.id = m.booking_id ORDER BY m.created_at DESC LIMIT 300`
+  ).all<Record<string, string>>();
+  const list: OutboxMessage[] = results.map((r) => ({
+    id: r.id, bookingId: r.booking_id, channel: r.channel as Channel, kind: r.kind as OutboxMessage['kind'], to: r.to_addr,
+    subject: r.subject, text: r.body_text, delivery: r.delivery as OutboxMessage['delivery'], createdAt: r.created_at,
+    ref: r.ref, customerName: r.customer_name,
+  }));
+  return c.json(list);
+});
+
+// One message with its HTML, for the preview.
+adminRoutes.get('/messages/:id', async (c) => {
+  const r = await c.env.DB.prepare('SELECT body_html, body_text FROM messages WHERE id = ?1').bind(c.req.param('id')).first<{ body_html: string | null; body_text: string }>();
+  if (!r) return c.json({ error: 'Not found' }, 404);
+  return c.json({ html: r.body_html, text: r.body_text });
 });
 
 // ---- Owner's schedule: weekly hours and days off ----
