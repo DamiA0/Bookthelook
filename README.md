@@ -1,8 +1,50 @@
 # Book the Look
 
-A full-stack booking demo for an invented hair studio (braids, cornrows, locs, natural hair). Built as a portfolio project.
+[![CI](https://github.com/DamiA0/bookthelook/actions/workflows/ci.yml/badge.svg)](https://github.com/DamiA0/bookthelook/actions/workflows/ci.yml)
 
-**Live:** https://bookthelook.fsdportfolio.com
+A full-stack booking site for an invented hair studio (braids, cornrows, locs, natural hair), built as a portfolio project. It covers the whole journey: a customer picks a style, books a free time, and gets emails and texts, while the owner reviews requests, messages customers and controls their own availability.
+
+**Live demo:** https://bookthelook.fsdportfolio.com · Runs entirely on free tiers.
+
+![Booking page: service, add-ons, calendar with unavailable days crossed out, live price summary](docs/screenshots/booking.webp)
+
+## What it does
+
+**For customers**
+- Browse services with prices, lengths and add-ons. Some add-ons have a set price and some are "priced at appointment".
+- A gallery with one column per style family, with filters and a lightbox.
+- A calendar where unavailable days are greyed out with an X, and only start times that actually fit are shown.
+- Free account to book. Choices made while signed out are kept through sign-up.
+- An email when the request is received, then an email and a text when it is confirmed or declined, and a reminder the day before.
+- My bookings, with self-cancel (any time while pending, or up to 48 hours before once confirmed).
+- A help chat: instant scripted answers, plus an AI that only answers from the studio's real data.
+- Installable on a phone as an app (PWA).
+
+**For the studio owner**
+- Confirm or decline requests with a note. Confirming locks the time.
+- Upcoming, all bookings, and a log of every email and text sent.
+- Send a custom message to a customer by email, text or both.
+- Set weekly hours and days off. The calendar updates straight away.
+
+| | |
+| --- | --- |
+| ![Owner dashboard with requests to review](docs/screenshots/dashboard-requests.webp) | ![Customer's booking page with their texts and emails](docs/screenshots/customer-inbox.webp) |
+| ![Owner's message log](docs/screenshots/dashboard-messages.webp) | ![Owner's availability settings](docs/screenshots/dashboard-availability.webp) |
+
+<p>
+  <img src="docs/screenshots/mobile-calendar.webp" width="250" alt="Calendar on a phone">
+  <img src="docs/screenshots/mobile-my-bookings.webp" width="250" alt="My bookings on a phone">
+  <img src="docs/screenshots/mobile-help.webp" width="250" alt="Help chat answering with AI on a phone">
+</p>
+
+## Engineering highlights
+
+- **No double-booking, guaranteed by the database:** each booking claims its 30-minute blocks in a table whose primary key is the block, inside one transaction. Five simultaneous requests for one slot: one wins, four are told politely.
+- **One pricing function for both sides:** the page and the API share `shared/pricing.ts`, so the price shown is always the price saved.
+- **Security:** salted PBKDF2 passwords, HttpOnly SameSite cookies, separate signing keys for customers and the owner, sign-in lockout, CSRF origin checks, escaped email content, masked contact details, and users only ever see their own bookings.
+- **AI that can't be talked off-script:** answers are grounded in live database facts, limited per visitor and per day, and links are restricted to the site's own pages.
+- **Reliable reminders:** an hourly cron job marks each booking with `UPDATE ... RETURNING` before sending, so no reminder goes out twice.
+- **Tested and checked automatically:** 41 unit tests, plus a type-check and production build on every push (GitHub Actions).
 
 ## Stack
 
@@ -24,7 +66,7 @@ Each day is split into 30-minute blocks. A booking claims every block it covers 
 
 ## Availability
 
-Greyed-out calendar dates come from the owner's own schedule: their weekly working hours (`weekly_hours`), one-off days off (`time_off`), and days with no room left for the chosen service. The owner will edit these from the admin dashboard in phase 2.
+Greyed-out calendar dates come from the owner's own schedule: their weekly working hours (`weekly_hours`), one-off days off (`time_off`), and days with no room left for the chosen service. The owner edits these from the Availability tab of the dashboard.
 
 ## Add-ons
 
@@ -148,6 +190,32 @@ npx wrangler login
 npm run deploy
 ```
 
+## Automatic checks and deploys (GitHub Actions)
+
+`.github/workflows/ci.yml` runs on every push and pull request:
+
+1. `npm ci`
+2. `npm test` (unit tests)
+3. `npm run build` (type-checks the front end and the Worker, then builds)
+
+On pushes to `main` it can also deploy, but only once you add two repository secrets (Settings → Secrets and variables → Actions):
+
+- `CLOUDFLARE_API_TOKEN`: create one in Cloudflare (My Profile → API Tokens) from the **Edit Cloudflare Workers** template, and add **D1: Edit** permission so migrations can run.
+- `CLOUDFLARE_ACCOUNT_ID`: shown on the Workers overview page.
+
+Without them, the deploy step is skipped with a note, and you deploy from your own computer as above.
+
+## Screenshots
+
+The images in `docs/screenshots` are made by a script, so they can be refreshed after any design change:
+
+```
+npm run dev            # in one terminal
+npm run screenshots    # in another
+```
+
+It clears the **local** test database, creates realistic bookings through the real API, then uses headless Edge or Chrome to capture desktop and phone views.
+
 ## Project layout
 
 ```
@@ -155,7 +223,11 @@ src/         React front end
 worker/      API (Cloudflare Worker + Hono)
 shared/      Types and logic used by both sides
 migrations/  Database schema (D1)
-public/      Logo and static files
+public/      Logo, style photos and static files
+tests/       Unit tests (Vitest)
+scripts/     Admin password setup and screenshot tools
+docs/        README screenshots
+.github/     CI workflow
 archive/     First plain-JavaScript prototype (kept for reference)
 ```
 
@@ -168,3 +240,6 @@ archive/     First plain-JavaScript prototype (kept for reference)
 - [x] Phase 4: Email and text notifications, owner messages, day-before reminders
 - [x] Phase 5: Help assistant (scripted answers + AI)
 - [x] Phase 6: Customer accounts (sign up to book, My bookings, self-cancel)
+- [x] Phase 7: CI with GitHub Actions, optional auto-deploy, portfolio README
+
+Ideas for later: email verification and password reset, real SMS (one function to swap), deposits with Stripe test mode, and end-to-end browser tests in CI.

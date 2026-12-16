@@ -150,6 +150,7 @@ textarea { resize: vertical; }
 .summary dl div, .receipt div { display: grid; grid-template-columns: 90px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--line); font-size: 15px; text-align: left; }
 dt { color: var(--muted); font-size: 13px; padding-top: 2px; }
 dd { margin: 0; }
+.split > span { white-space: nowrap; }
 .total { display: flex; justify-content: space-between; align-items: baseline; margin: 10px 0; }
 .total b { font-family: var(--display); font-size: 32px; color: var(--gold-ink); }
 .summary .btn { margin: 10px 0; }

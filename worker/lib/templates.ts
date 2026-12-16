@@ -119,7 +119,7 @@ export function compose(kind: Exclude<MessageKind, 'custom'>, b: AdminBooking, l
       });
       return {
         email: { subject: `Confirmed: ${b.serviceName}, ${when(b)}`, ...m },
-        sms: `${STUDIO.name}: Hi ${first(b)}, your ${b.serviceName} on ${when(b)} is confirmed. See you then! Ref ${b.ref}${smsNote(note)}`,
+        sms: `${STUDIO.name}: Hi ${first(b)}, your ${b.serviceName} on ${when(b)} is confirmed. See you then! Ref ${b.ref}.${smsNote(note)}`,
       };
     }
     case 'declined': {
