@@ -1,27 +1,27 @@
-import { useEffect, useState } from 'react';
+import { createBrowserRouter, Link, RouterProvider } from 'react-router';
+import Layout from './components/Layout';
+import Book from './pages/Book';
+import Confirmation from './pages/Confirmation';
+import Home from './pages/Home';
+import Services from './pages/Services';
 
-type Health = { ok: boolean; time: string };
+function NotFound() {
+  return <div className="wrap section narrow center"><h1>Page not found</h1><Link className="btn" to="/">Go home</Link></div>;
+}
 
-// Phase 0 placeholder page: proves the React app and the API are both deployed.
+const router = createBrowserRouter([
+  {
+    element: <Layout />,
+    children: [
+      { path: '/', element: <Home /> },
+      { path: '/services', element: <Services /> },
+      { path: '/book', element: <Book /> },
+      { path: '/booking/:id', element: <Confirmation /> },
+      { path: '*', element: <NotFound /> },
+    ],
+  },
+]);
+
 export default function App() {
-  const [health, setHealth] = useState<Health | null>(null);
-  const [error, setError] = useState(false);
-
-  useEffect(() => {
-    fetch('/api/health')
-      .then((r) => (r.ok ? r.json() : Promise.reject()))
-      .then(setHealth)
-      .catch(() => setError(true));
-  }, []);
-
-  return (
-    <main className="hero">
-      <img src="/logo.svg" alt="" width={88} height={88} />
-      <h1>Book the Look</h1>
-      <p>Braids, cornrows and natural hair, booked in a minute. Online booking is coming soon.</p>
-      <p className={`status ${health ? 'ok' : error ? 'bad' : ''}`}>
-        {health ? 'API connected' : error ? 'API not reachable' : 'Checking API…'}
-      </p>
-    </main>
-  );
+  return <RouterProvider router={router} />;
 }

@@ -10,6 +10,18 @@
     // Requests to /api/* go to the Worker code first, everything else is a static file.
     "run_worker_first": ["/api/*"]
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bookthelook-db",
+      "database_id": "fbd7ca06-ef8b-43d1-a09f-323230305066",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // The studio's time zone: "today" and opening hours are worked out in this zone.
+    "STUDIO_TZ": "Europe/London"
+  },
   "routes": [{ "pattern": "bookthelook.fsdportfolio.com", "custom_domain": true }],
   "observability": { "enabled": true }
 }
