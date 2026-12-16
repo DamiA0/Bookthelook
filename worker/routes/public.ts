@@ -4,6 +4,7 @@ import { quote } from '../../shared/pricing';
 import type { Booking, BookingRequest, DaySlots, MonthAvailability } from '../../shared/types';
 import { addonsFor, parseIds } from '../lib/bookingAddons';
 import { loadBooking } from '../lib/bookings';
+import { currentCustomer } from '../lib/customers';
 import { notify } from '../lib/notify';
 import { mask, STUDIO } from '../lib/templates';
 import { aiText, cleanHistory, MAX_QUESTION, MODEL, overLimit, safeLinks, studioFacts, systemPrompt } from '../lib/help';
@@ -53,13 +54,9 @@ publicRoutes.get('/availability/:date', async (c) => {
   return c.json(body);
 });
 
-const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
+// Name, email and phone come from the customer's account, so only the booking itself is checked here.
 function validate(b: Partial<BookingRequest>): { error: string; field: string } | null {
-  if (typeof b.name !== 'string' || b.name.trim().length < 2 || b.name.length > 80) return { field: 'name', error: 'Please enter your name.' };
-  if (typeof b.email !== 'string' || !EMAIL.test(b.email.trim()) || b.email.length > 120) return { field: 'email', error: 'Please enter a valid email address.' };
-  const digits = typeof b.phone === 'string' ? b.phone.replace(/\D/g, '') : '';
-  if (digits.length < 10 || digits.length > 15) return { field: 'phone', error: 'Please enter a valid mobile number.' };
   if (b.notes != null && (typeof b.notes !== 'string' || b.notes.length > 600)) return { field: 'notes', error: 'Message is too long (600 characters max).' };
   if (typeof b.date !== 'string' || !isDate(b.date)) return { field: 'date', error: 'Please choose a date.' };
   if (!Number.isInteger(b.startMin)) return { field: 'startMin', error: 'Please choose a time.' };
@@ -75,6 +72,9 @@ function makeRef() {
 }
 
 publicRoutes.post('/bookings', async (c) => {
+  // Customers must have an account to book.
+  const customer = await currentCustomer(c);
+  if (!customer) return c.json({ error: 'Please sign in or create an account to book.' }, 401);
   const body = await c.req.json<Partial<BookingRequest>>().catch(() => ({}) as Partial<BookingRequest>);
   const invalid = validate(body);
   if (invalid) return c.json(invalid, 400);
@@ -102,9 +102,9 @@ publicRoutes.post('/bookings', async (c) => {
   try {
     await db.batch([
       db.prepare(
-        `INSERT INTO bookings (id, ref, service_id, date, start_min, duration_min, price_pence, has_tbc, customer_name, customer_email, customer_phone, notes)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`
-      ).bind(id, ref, service.id, req.date, req.startMin, q.durationMin, q.pricePence, q.hasTbc ? 1 : 0, req.name.trim(), req.email.trim().toLowerCase(), req.phone.trim(), (req.notes ?? '').trim()),
+        `INSERT INTO bookings (id, ref, service_id, date, start_min, duration_min, price_pence, has_tbc, customer_name, customer_email, customer_phone, notes, customer_id)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13)`
+      ).bind(id, ref, service.id, req.date, req.startMin, q.durationMin, q.pricePence, q.hasTbc ? 1 : 0, customer.name, customer.email, customer.phone, (req.notes ?? '').trim(), customer.id),
       ...q.chosen.map((a) => db.prepare('INSERT INTO booking_addons (booking_id, addon_id, name, price_pence, extra_min) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, a.id, a.name, a.pricePence, a.extraMin)),
       ...blocks.map((b) => db.prepare('INSERT INTO booking_slots (date, slot_min, booking_id) VALUES (?1, ?2, ?3)').bind(req.date, b, id)),
     ]);
@@ -118,7 +118,7 @@ publicRoutes.post('/bookings', async (c) => {
   const booking: Booking = {
     id, ref, serviceId: service.id, serviceName: service.name, date: req.date, startMin: req.startMin,
     durationMin: q.durationMin, pricePence: q.pricePence, hasTbc: q.hasTbc, addons: q.chosen.map((a) => ({ id: a.id, name: a.name, pricePence: a.pricePence })),
-    name: req.name.trim(), status: 'pending',
+    name: customer.name, status: 'pending',
   };
   // "We've received your request" email. notify() never throws, so the booking stands either way.
   const full = await loadBooking(db, id);

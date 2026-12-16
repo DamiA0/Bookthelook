@@ -78,7 +78,8 @@ adminRoutes.post('/bookings/:id/:action', async (c) => {
   const stmts = [
     // The status check is inside the UPDATE, so two clicks can't apply twice.
     db.prepare(
-      `UPDATE bookings SET status = ?1, owner_note = ?2, decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now')
+      `UPDATE bookings SET status = ?1, owner_note = ?2, decided_at = strftime('%Y-%m-%dT%H:%M:%SZ', 'now'),
+         cancelled_by = CASE WHEN ?1 = 'cancelled' THEN 'studio' ELSE cancelled_by END
        WHERE id = ?3 AND status IN (${rule.from.map((s) => `'${s}'`).join(',')})`
     ).bind(rule.to, String(note).trim(), id),
   ];

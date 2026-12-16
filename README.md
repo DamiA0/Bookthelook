@@ -65,6 +65,24 @@ To send real emails:
 2. Create an API key in Resend.
 3. Run `npx wrangler secret put RESEND_API_KEY` and paste the key.
 
+## Customer accounts
+
+Customers need a free account to book. Their name, email and phone come from the account, not from the booking form.
+
+- **Sign up / sign in** at `/account/signup` and `/account/login`. If someone starts booking while signed out, their choices (service, add-ons, date, time, message) are saved in the browser and restored after they sign in.
+- **My bookings** (`/account`) lists upcoming and past bookings, each with a link to its messages.
+- **Cancel:** requests can be cancelled any time before they start, and confirmed appointments up to 48 hours before. The rule lives in `shared/time.ts` and is checked on the server. Cancelling frees the time and sends a "you cancelled" email and text, and the studio sees "by customer" on the booking.
+
+Security:
+
+- Passwords are hashed with PBKDF2 and a random salt per user.
+- The session token is kept in an HttpOnly, SameSite=Strict cookie for 30 days. It is signed with a key that is separate from the admin one, so a customer session can never open the dashboard.
+- A wrong email takes as long to reject as a wrong password, and five failed sign-ins lock that IP out for 15 minutes.
+- Requests from other websites are blocked (CSRF origin check).
+- One customer's bookings look "not found" to anyone else.
+
+Not included yet (noted for later): email verification and password reset.
+
 ## Help assistant
 
 The **Help** button opens a chat panel on every customer page.
@@ -149,4 +167,4 @@ archive/     First plain-JavaScript prototype (kept for reference)
 - [x] Phase 3: PWA, add-ons, gallery
 - [x] Phase 4: Email and text notifications, owner messages, day-before reminders
 - [x] Phase 5: Help assistant (scripted answers + AI)
-- [ ] Phase 6: Customer accounts
+- [x] Phase 6: Customer accounts (sign up to book, My bookings, self-cancel)

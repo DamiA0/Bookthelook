@@ -36,10 +36,7 @@ export type BookingRequest = {
   date: string;
   startMin: number;
   addonIds?: string[];
-  name: string;
-  email: string;
-  phone: string;
-  notes?: string;
+  notes?: string; // name, email and phone come from the signed-in account
 };
 
 export type BookingStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled';
@@ -69,6 +66,8 @@ export type AdminBooking = Booking & {
   ownerNote: string;
   createdAt: string;
   decidedAt: string | null;
+  cancelledBy: 'studio' | 'customer' | null;
+  hasAccount: boolean;
 };
 
 export type BookingAction = 'confirm' | 'decline' | 'cancel';
@@ -102,4 +101,14 @@ export type WeeklyHours = ({ openMin: number; closeMin: number } | null)[];
 export type Schedule = {
   hours: WeeklyHours;
   timeOff: { date: string; reason: string | null; bookings: number }[];
+};
+
+// ---- Customer accounts ----
+export type Customer = { id: string; email: string; name: string; phone: string };
+
+/** A booking as its customer sees it in "My bookings". */
+export type CustomerBooking = Booking & {
+  cancelledBy: 'studio' | 'customer' | null;
+  /** True if the customer can still cancel it online. */
+  cancellable: boolean;
 };

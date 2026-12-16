@@ -70,3 +70,19 @@ export function fmtDuration(min: number): string {
 }
 
 export const fmtPrice = (pence: number) => '£' + (pence % 100 ? (pence / 100).toFixed(2) : String(pence / 100));
+
+/** Confirmed bookings can be cancelled online up to this long before they start. */
+export const CANCEL_NOTICE_MIN = 48 * 60;
+
+/** Minutes from `now` (a studio-time date and minute) until a booking starts. Negative if it has started. */
+export function minutesUntil(date: string, startMin: number, now: { date: string; minutes: number }): number {
+  const days = (Date.parse(date + 'T00:00:00Z') - Date.parse(now.date + 'T00:00:00Z')) / 86_400_000;
+  return days * 1440 + startMin - now.minutes;
+}
+
+/** Whether a customer may cancel online: pending requests any time before they start, confirmed ones until 48 hours before. */
+export function canCustomerCancel(status: string, minutesLeft: number): boolean {
+  if (status === 'pending') return minutesLeft > 0;
+  if (status === 'confirmed') return minutesLeft >= CANCEL_NOTICE_MIN;
+  return false;
+}

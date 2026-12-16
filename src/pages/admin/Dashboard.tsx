@@ -133,7 +133,7 @@ export default function Dashboard() {
                         <td data-l="Customer">{b.name}<div className="muted small">{b.phone}</div></td>
                         <td data-l="Service">{b.serviceName}</td>
                         <td data-l="When">{shortDate(b.date)}, {fmtTime(b.startMin)}</td>
-                        <td data-l="Status"><span className={`pill ${s}`}>{STATUS_LABEL[s]}</span>{b.ownerNote && <div className="muted small">“{b.ownerNote}”</div>}</td>
+                        <td data-l="Status"><span className={`pill ${s}`}>{STATUS_LABEL[s]}</span>{b.cancelledBy === 'customer' && <div className="muted small">by customer</div>}{b.ownerNote && <div className="muted small">“{b.ownerNote}”</div>}</td>
                         <td className="actions">
                           {b.status === 'pending' && <><button className="btn small" onClick={() => open(b, 'confirm')}>Confirm</button><button className="btn small ghost" onClick={() => open(b, 'decline')}>Decline</button></>}
                           {s === 'confirmed' && <button className="btn small ghost danger-text" onClick={() => open(b, 'cancel')}>Cancel</button>}

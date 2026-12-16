@@ -102,7 +102,7 @@ const smsNote = (note: string) => (note.trim() ? ` Note from ${STUDIO.owner}: ${
  * Builds the email and/or text for one event.
  * `link` is the customer's booking page; `note` is the owner's optional message.
  */
-export function compose(kind: Exclude<MessageKind, 'custom'>, b: AdminBooking, link: string, note = ''): Composed {
+export function compose(kind: Exclude<MessageKind, 'custom'>, b: AdminBooking, link: string, note = '', opts: { byCustomer?: boolean } = {}): Composed {
   switch (kind) {
     case 'received': {
       const m = layout(b, {
@@ -133,6 +133,16 @@ export function compose(kind: Exclude<MessageKind, 'custom'>, b: AdminBooking, l
       };
     }
     case 'cancelled': {
+      if (opts.byCustomer) {
+        const m = layout(b, {
+          title: 'Your booking has been cancelled', status: 'Cancelled', statusColor: '#7a6670', link: link.replace(/\/booking\/.*$/, '/book'), cta: 'Book a new time',
+          intro: `Hi ${first(b)}, as you asked, we've cancelled your appointment and released the time. Nothing has been charged. We hope to see you another time.`,
+        });
+        return {
+          email: { subject: `You cancelled: ${b.serviceName}, ${when(b)}`, ...m },
+          sms: `${STUDIO.name}: Hi ${first(b)}, your appointment on ${when(b)} is now cancelled, as requested. Ref ${b.ref}`,
+        };
+      }
       const m = layout(b, {
         title: 'Your appointment has been cancelled', status: 'Cancelled', statusColor: '#7a6670', link: link.replace(/\/booking\/.*$/, '/book'), cta: 'Book a new time', note,
         intro: `Hi ${first(b)}, we're sorry to let you know that your appointment has been cancelled by the studio. The time has been released. Please get in touch or book again whenever suits you.`,

@@ -379,3 +379,21 @@ button.chip { background: none; cursor: pointer; font-family: inherit; }
   .help-fab { right: 12px; bottom: 12px; }
 }
 .foot { padding-bottom: 84px; } /* room for the Help button */
+
+/* Customer accounts */
+.pw { display: flex; gap: 10px; align-items: center; }
+.pw input { flex: 1; }
+.auth .card { padding: 28px; }
+.auth form { margin-top: 18px; }
+.signin-box { background: var(--soft); border-radius: 14px; padding: 16px 18px; margin-bottom: 16px; }
+.signin-box p { margin: 0 0 12px; }
+.booking-as { background: var(--soft); border-radius: 12px; padding: 12px 14px; font-size: 15px; }
+.mybk { display: flex; gap: 18px; align-items: flex-start; margin-bottom: 14px; }
+.mybk h3 { margin: 2px 0 4px; }
+.mybk p { margin: 0 0 4px; }
+.mybk.faded { opacity: .8; }
+.mybk-side { display: grid; gap: 8px; justify-items: end; flex: none; }
+@media (max-width: 640px) { .mybk { flex-direction: column; } .mybk-side { justify-items: start; grid-auto-flow: row; } }
+.past-h { margin-top: 36px; }
+.acct-line { margin-top: 28px; }
+.empty.card { text-align: center; }

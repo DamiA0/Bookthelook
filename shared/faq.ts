@@ -13,8 +13,8 @@ export const MIN_SCORE = 2;
 export const FAQ: Faq[] = [
   {
     id: 'how-booking-works', q: 'How does booking work?',
-    a: "Choose a service and any add-ons on the [booking page](/book), pick a free date and time, and send your request. Your time is held while the stylist reviews it, and you'll get an email and a text once it's confirmed, usually within 24 hours.",
-    keys: { 'how do i book': 3, 'how to book': 3, 'how does booking work': 3, 'make a booking': 2, 'book an appointment': 2, request: 1, booking: 1, book: 1 },
+    a: "Choose a service and any add-ons on the [booking page](/book), pick a free date and time, sign in or create a free account, and send your request. Your time is held while the stylist reviews it, and you'll get an email and a text once it's confirmed, usually within 24 hours.",
+    keys: { account: 2, 'sign up': 3, register: 3, 'sign in': 2, 'how do i book': 3, 'how to book': 3, 'how does booking work': 3, 'make a booking': 2, 'book an appointment': 2, request: 1, booking: 1, book: 1 },
   },
   {
     id: 'hours', q: 'What are your opening hours?',
@@ -33,7 +33,7 @@ export const FAQ: Faq[] = [
   },
   {
     id: 'cancel', q: 'How do I cancel or change my booking?',
-    a: 'Please call or text the studio on +44 7700 900000 at least 48 hours before your appointment, quoting your booking reference (it starts with BTL-). The time is then released for someone else.',
+    a: "Sign in and open [My bookings](/account), then press Cancel. Requests can be cancelled any time before they start, and confirmed appointments up to 48 hours before. Inside 48 hours, please call the studio on +44 7700 900000. To change the time, cancel and book again.",
     keys: { cancel: 3, cancellation: 3, reschedule: 3, 'change my booking': 3, 'move my appointment': 3, 'change the time': 2, refund: 2 },
   },
   {

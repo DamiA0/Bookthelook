@@ -5,6 +5,7 @@ import { fmtTime } from '../../shared/time';
 import { api } from '../lib/api';
 import InstallButton from './InstallButton';
 import HelpChat from './HelpChat';
+import { AccountProvider, useAccount } from '../lib/account';
 
 export function Logo() {
   return (
@@ -31,7 +32,18 @@ function OpeningHours() {
   );
 }
 
+// "My bookings" when signed in, otherwise "Sign in".
+function AccountLink() {
+  const { customer } = useAccount();
+  if (customer === undefined) return null;
+  return <NavLink to={customer ? '/account' : '/account/login'}>{customer ? 'My bookings' : 'Sign in'}</NavLink>;
+}
+
 export default function Layout() {
+  return <AccountProvider><Shell /></AccountProvider>;
+}
+
+function Shell() {
   const [open, setOpen] = useState(false);
   const { pathname } = useLocation();
 
@@ -48,6 +60,7 @@ export default function Layout() {
           <nav className={open ? 'open' : ''} aria-label="Main">
             <NavLink to="/services">Services</NavLink>
             <NavLink to="/gallery">Gallery</NavLink>
+            <AccountLink />
             <InstallButton />
             <NavLink to="/book" className="btn small gold">Book now</NavLink>
           </nav>

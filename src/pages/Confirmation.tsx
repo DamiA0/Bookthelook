@@ -58,8 +58,8 @@ export default function Confirmation() {
           {booking.addons.length > 0 && <div><dt>Add-ons</dt><dd>{booking.addons.map((a) => `${a.name} (${a.pricePence == null ? 'priced at appointment' : fmtPrice(a.pricePence)})`).join(', ')}</dd></div>}
           <div><dt>Estimated total</dt><dd>{fmtPrice(booking.pricePence)}{booking.hasTbc ? ' + items priced at your appointment' : ''}</dd></div>
         </dl>
-        <p className="small muted">Bookmark this page to check your booking's status.</p>
-        <div className="row center"><Link className="btn" to="/">Back to home</Link><Link className="btn ghost" to="/book">Book another</Link></div>
+        <p className="small muted">You can see this booking, and cancel it if your plans change, in My bookings.</p>
+        <div className="row center"><Link className="btn" to="/account">My bookings</Link><Link className="btn ghost" to="/book">Book another</Link></div>
       </div>
 
       <section className="card inbox" aria-labelledby="inbox-h">

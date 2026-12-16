@@ -5,6 +5,7 @@ import { quote } from '../../shared/pricing';
 import { fmtDuration, fmtPrice, fmtTime } from '../../shared/time';
 import Calendar from '../components/Calendar';
 import { ApiFail, api } from '../lib/api';
+import { useAccount } from '../lib/account';
 import { CATEGORIES, serviceImage } from '../lib/catalog';
 
 const thisMonth = () => new Date().toISOString().slice(0, 7);
@@ -12,21 +13,29 @@ const shiftMonth = (month: string, delta: number) => {
   const [y, m] = month.split('-').map(Number);
   return new Date(Date.UTC(y, m - 1 + delta, 1)).toISOString().slice(0, 7);
 };
+// Choices are kept here while the customer signs in, then restored.
+const DRAFT = 'btl-booking-draft';
+type Draft = { serviceId: string; addons: string[]; month: string; date: string | null; start: number | null; notes: string };
+const readDraft = (): Draft | null => { try { return JSON.parse(sessionStorage.getItem(DRAFT) ?? 'null'); } catch { return null; } };
+
 const longDate = (d: string) => new Date(d + 'T00:00:00Z').toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 export default function Book() {
   const navigate = useNavigate();
+  const { customer } = useAccount();
   const [params, setParams] = useSearchParams();
   const serviceId = params.get('service') ?? '';
-  const [addons, setAddons] = useState<string[]>([]);
+  // If the customer just came back from signing in, pick up where they left off.
+  const [draft] = useState(() => { const d = readDraft(); sessionStorage.removeItem(DRAFT); return d && d.serviceId === serviceId ? d : null; });
+  const [addons, setAddons] = useState<string[]>(draft?.addons ?? []);
 
   const [services, setServices] = useState<Service[] | null>(null);
-  const [month, setMonth] = useState(thisMonth);
+  const [month, setMonth] = useState(draft?.month ?? thisMonth());
   const [days, setDays] = useState<DayStatus[] | null>(null);
-  const [date, setDate] = useState<string | null>(null);
+  const [date, setDate] = useState<string | null>(draft?.date ?? null);
   const [slots, setSlots] = useState<number[] | null>(null);
-  const [start, setStart] = useState<number | null>(null);
-  const [form, setForm] = useState({ name: '', email: '', phone: '', notes: '' });
+  const [start, setStart] = useState<number | null>(draft?.start ?? null);
+  const [notes, setNotes] = useState(draft?.notes ?? '');
   const [error, setError] = useState<{ msg: string; field?: string } | null>(null);
   const [sending, setSending] = useState(false);
   const [refresh, setRefresh] = useState(0); // bump to re-fetch availability
@@ -73,19 +82,25 @@ export default function Book() {
     if (!service || !date || start == null) return;
     setSending(true); setError(null);
     try {
-      const booking = await api.book({ serviceId: service.id, date, startMin: start, addonIds: addons, ...form });
+      const booking = await api.book({ serviceId: service.id, date, startMin: start, addonIds: addons, notes });
       navigate(`/booking/${booking.id}`);
     } catch (err) {
       const f = err instanceof ApiFail ? err : new ApiFail(0, {});
       setError({ msg: f.message, field: f.field });
       // Someone else took the time: refresh the calendar and slots.
       if (f.status === 409) { setStart(null); setRefresh((n) => n + 1); }
+      if (f.status === 401) goSignIn('/account/login');
     } finally {
       setSending(false);
     }
   }
 
-  const set = (k: keyof typeof form) => (e: { target: { value: string } }) => setForm({ ...form, [k]: e.target.value });
+  // Save the choices, then go to sign in / create account and come back here.
+  function goSignIn(path: string) {
+    const d: Draft = { serviceId, addons, month, date, start, notes };
+    sessionStorage.setItem(DRAFT, JSON.stringify(d));
+    navigate(`${path}?next=${encodeURIComponent(`/book?service=${serviceId}`)}`);
+  }
   const fieldErr = (f: string) => (error?.field === f ? <p className="err" role="alert">{error.msg}</p> : null);
   const ready = service && date && start != null;
 
@@ -163,14 +178,22 @@ export default function Book() {
 
           <section className={`step ${ready ? '' : 'off'}`}>
             <h2><i>4</i>Your details</h2>
-            <div className="two">
-              <label className="field"><span>Full name</span><input id="name" autoComplete="name" value={form.name} onChange={set('name')} required />{fieldErr('name')}</label>
-              <label className="field"><span>Mobile number</span><input id="phone" type="tel" autoComplete="tel" value={form.phone} onChange={set('phone')} required />{fieldErr('phone')}</label>
-            </div>
-            <label className="field"><span>Email</span><input id="email" type="email" autoComplete="email" value={form.email} onChange={set('email')} required />{fieldErr('email')}</label>
+            {customer === undefined && <p className="muted">Checking your account…</p>}
+            {customer === null && (
+              <div className="signin-box">
+                <p><b>Sign in to send your request.</b> You need a free account to book, so you can see and cancel your bookings later. Your choices so far will be kept.</p>
+                <div className="row">
+                  <button type="button" className="btn" onClick={() => goSignIn('/account/signup')}>Create account</button>
+                  <button type="button" className="btn ghost" onClick={() => goSignIn('/account/login')}>Sign in</button>
+                </div>
+              </div>
+            )}
+            {customer && (
+              <p className="booking-as">Booking as <b>{customer.name}</b> · {customer.email} · {customer.phone}. We'll send updates by email and text.</p>
+            )}
             <label className="field">
               <span>Message to the stylist <small className="muted">optional: length, inspiration, allergies</small></span>
-              <textarea id="notes" rows={4} maxLength={600} value={form.notes} onChange={set('notes')} />
+              <textarea id="notes" rows={4} maxLength={600} value={notes} onChange={(e) => setNotes(e.target.value)} />
               {fieldErr('notes')}
             </label>
           </section>
@@ -192,7 +215,9 @@ export default function Book() {
           {q && <div className="total"><span>Estimated total</span><b>{fmtPrice(q.pricePence)}</b></div>}
           {q?.hasTbc && <p className="small muted">Plus add-ons priced at your appointment.</p>}
           {error && !error.field && <p className="err" role="alert">{error.msg}</p>}
-          <button className="btn block gold" type="submit" disabled={!ready || sending}>{sending ? 'Sending…' : 'Request booking'}</button>
+          {customer === null
+            ? <button className="btn block gold" type="button" disabled={!ready} onClick={() => goSignIn('/account/login')}>Sign in to request</button>
+            : <button className="btn block gold" type="submit" disabled={!ready || sending || !customer}>{sending ? 'Sending…' : 'Request booking'}</button>}
           <p className="small muted">Nothing is charged now. The stylist reviews each request and confirms it. <Link to="/services">See all services</Link></p>
         </aside>
       </form>

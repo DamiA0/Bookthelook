@@ -73,9 +73,9 @@ async function deliver(env: Env, b: AdminBooking, kind: MessageKind, composed: C
 }
 
 /** Sends the automatic messages for a booking event. Never throws: a messaging problem must not undo a booking. */
-export async function notify(env: Env, b: AdminBooking, kind: Exclude<MessageKind, 'custom'>, note = ''): Promise<Message[]> {
+export async function notify(env: Env, b: AdminBooking, kind: Exclude<MessageKind, 'custom'>, note = '', opts: { byCustomer?: boolean } = {}): Promise<Message[]> {
   try {
-    return await deliver(env, b, kind, compose(kind, b, bookingLink(env, b), note), ['email', 'sms']);
+    return await deliver(env, b, kind, compose(kind, b, bookingLink(env, b), note, opts), ['email', 'sms']);
   } catch (err) {
     console.error('notify failed', kind, b.id, err);
     return [];

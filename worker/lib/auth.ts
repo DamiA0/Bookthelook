@@ -16,20 +16,27 @@ type C = Context<{ Bindings: Env }>;
 const now = () => Math.floor(Date.now() / 1000);
 const ipOf = (c: C) => c.req.header('CF-Connecting-IP') ?? 'local';
 
-/** True if this IP has had too many failed attempts recently. */
-export async function isLockedOut(c: C): Promise<boolean> {
-  const row = await c.env.DB.prepare('SELECT failures, first_at FROM login_attempts WHERE ip = ?1').bind(ipOf(c)).first<{ failures: number; first_at: number }>();
+/** Key for the failed-attempt counter: the admin form uses the plain IP, other forms add a prefix. */
+const attemptKey = (c: C, scope: string) => (scope ? `${scope}:${ipOf(c)}` : ipOf(c));
+
+/** True if this IP has had too many failed attempts recently on this sign-in form. */
+export async function isLockedOut(c: C, scope = ''): Promise<boolean> {
+  const row = await c.env.DB.prepare('SELECT failures, first_at FROM login_attempts WHERE ip = ?1').bind(attemptKey(c, scope)).first<{ failures: number; first_at: number }>();
   return !!row && row.failures >= MAX_FAILURES && now() - row.first_at < WINDOW_SECONDS;
 }
 
-async function recordFailure(c: C) {
+export async function recordFailure(c: C, scope = '') {
   // Start a new window if the old one has expired, otherwise count up.
   await c.env.DB.prepare(
     `INSERT INTO login_attempts (ip, failures, first_at) VALUES (?1, 1, ?2)
      ON CONFLICT(ip) DO UPDATE SET
        failures = CASE WHEN ?2 - first_at >= ?3 THEN 1 ELSE failures + 1 END,
        first_at = CASE WHEN ?2 - first_at >= ?3 THEN ?2 ELSE first_at END`
-  ).bind(ipOf(c), now(), WINDOW_SECONDS).run();
+  ).bind(attemptKey(c, scope), now(), WINDOW_SECONDS).run();
+}
+
+export async function clearFailures(c: C, scope = '') {
+  await c.env.DB.prepare('DELETE FROM login_attempts WHERE ip = ?1').bind(attemptKey(c, scope)).run();
 }
 
 export async function checkLogin(c: C, email: string, password: string): Promise<boolean> {
@@ -38,7 +45,7 @@ export async function checkLogin(c: C, email: string, password: string): Promise
   // Always run the slow hash check, even for a wrong email, so timing gives nothing away.
   const passOk = await verifyPassword(password, ADMIN_PASSWORD_HASH);
   const ok = passOk && email.trim().toLowerCase() === ADMIN_EMAIL.toLowerCase();
-  if (ok) await c.env.DB.prepare('DELETE FROM login_attempts WHERE ip = ?1').bind(ipOf(c)).run();
+  if (ok) await clearFailures(c);
   else await recordFailure(c);
   return ok;
 }

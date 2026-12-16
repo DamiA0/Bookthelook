@@ -1,4 +1,4 @@
-import type { AdminBooking, ApiError, Booking, BookingAction, BookingRequest, CustomMessage, DaySlots, Message, MonthAvailability, OutboxMessage, Schedule, Service, WeeklyHours } from '../../shared/types';
+import type { AdminBooking, ApiError, Booking, Customer, CustomerBooking, BookingAction, BookingRequest, CustomMessage, DaySlots, Message, MonthAvailability, OutboxMessage, Schedule, Service, WeeklyHours } from '../../shared/types';
 
 // Thin wrappers around fetch so pages get typed data and readable errors.
 export class ApiFail extends Error {
@@ -38,6 +38,17 @@ export const api = {
 };
 
 const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+export type SignupForm = { name: string; email: string; phone: string; password: string };
+
+export const accountApi = {
+  me: () => call<{ customer: Customer | null }>('/account/me'),
+  signup: (f: SignupForm) => call<Customer>('/account/signup', send('POST', f)),
+  login: (email: string, password: string) => call<Customer>('/account/login', send('POST', { email, password })),
+  logout: () => call<{ ok: true }>('/account/logout', send('POST')),
+  bookings: () => call<CustomerBooking[]>('/account/bookings'),
+  cancel: (id: string) => call<CustomerBooking>(`/account/bookings/${encodeURIComponent(id)}/cancel`, send('POST')),
+};
 
 export const adminApi = {
   me: () => call<{ admin: boolean }>('/admin/me'),
