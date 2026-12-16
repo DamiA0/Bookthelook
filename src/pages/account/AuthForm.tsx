@@ -66,6 +66,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           {mode === 'login' ? 'New here? ' : 'Already have an account? '}
           <Link to={other}>{mode === 'login' ? 'Create an account' : 'Sign in'}</Link>
         </p>
+        {mode === 'login' && <p className="small center muted">Studio owner? <Link to="/admin/login">Sign in to the dashboard</Link></p>}
       </div>
     </div>
   );
