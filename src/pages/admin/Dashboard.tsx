@@ -81,7 +81,8 @@ export default function Dashboard() {
             <div className="grow">
               <p className="small muted">{b.ref} · requested {new Date(b.createdAt).toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</p>
               <h3>{b.name} <span className="muted">· {b.serviceName}</span></h3>
-              <p><b>{longDate(b.date)}</b>, {fmtTime(b.startMin)} to {fmtTime(b.startMin + b.durationMin)} ({fmtDuration(b.durationMin)}) · {fmtPrice(b.pricePence)}</p>
+              <p><b>{longDate(b.date)}</b>, {fmtTime(b.startMin)} to {fmtTime(b.startMin + b.durationMin)} ({fmtDuration(b.durationMin)}) · {fmtPrice(b.pricePence)}{b.hasTbc ? ' + on the day' : ''}</p>
+              {b.addons.length > 0 && <p className="small">Add-ons: {b.addons.map((a) => `${a.name} (${a.pricePence == null ? 'on the day' : fmtPrice(a.pricePence)})`).join(', ')}</p>}
               {contact(b)}
               {b.notes && <p className="note">“{b.notes}”</p>}
             </div>

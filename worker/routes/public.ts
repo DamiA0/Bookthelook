@@ -1,6 +1,8 @@
 import { Hono } from 'hono';
 import { blocksFor, daysInMonth, isDate, isMonth } from '../../shared/time';
+import { quote } from '../../shared/pricing';
 import type { Booking, BookingRequest, DaySlots, MonthAvailability } from '../../shared/types';
+import { addonsFor, parseIds } from '../lib/bookingAddons';
 import { dayStatus, loadCtx, startsOn } from '../lib/availability';
 import { getService, listServices } from '../lib/services';
 
@@ -19,14 +21,16 @@ publicRoutes.get('/hours', async (c) => {
 
 // Calendar data: which dates in a month have room for this service.
 publicRoutes.get('/availability', async (c) => {
-  const { serviceId = '', month = '' } = c.req.query();
+  const { serviceId = '', month = '', addons } = c.req.query();
   if (!isMonth(month)) return c.json({ error: 'month must look like 2027-01' }, 400);
   const service = await getService(c.env.DB, serviceId);
   if (!service) return c.json({ error: 'Unknown service' }, 404);
+  const q = quote(service, parseIds(addons));
+  if (!q) return c.json({ error: 'Unknown add-on for this service' }, 400);
 
   const days = daysInMonth(month);
   const ctx = await loadCtx(c.env.DB, days[0], days[days.length - 1], c.env.STUDIO_TZ);
-  const body: MonthAvailability = { serviceId, month, days: days.map((d) => dayStatus(d, service.durationMin, ctx)) };
+  const body: MonthAvailability = { serviceId, month, days: days.map((d) => dayStatus(d, q.durationMin, ctx)) };
   return c.json(body);
 });
 
@@ -36,9 +40,11 @@ publicRoutes.get('/availability/:date', async (c) => {
   if (!isDate(date)) return c.json({ error: 'Invalid date' }, 400);
   const service = await getService(c.env.DB, c.req.query('serviceId') ?? '');
   if (!service) return c.json({ error: 'Unknown service' }, 404);
+  const q = quote(service, parseIds(c.req.query('addons')));
+  if (!q) return c.json({ error: 'Unknown add-on for this service' }, 400);
 
   const ctx = await loadCtx(c.env.DB, date, date, c.env.STUDIO_TZ);
-  const body: DaySlots = { serviceId: service.id, date, slots: startsOn(date, service.durationMin, ctx) };
+  const body: DaySlots = { serviceId: service.id, date, slots: startsOn(date, q.durationMin, ctx) };
   return c.json(body);
 });
 
@@ -52,6 +58,7 @@ function validate(b: Partial<BookingRequest>): { error: string; field: string } 
   if (b.notes != null && (typeof b.notes !== 'string' || b.notes.length > 600)) return { field: 'notes', error: 'Message is too long (600 characters max).' };
   if (typeof b.date !== 'string' || !isDate(b.date)) return { field: 'date', error: 'Please choose a date.' };
   if (!Number.isInteger(b.startMin)) return { field: 'startMin', error: 'Please choose a time.' };
+  if (b.addonIds != null && (!Array.isArray(b.addonIds) || b.addonIds.length > 20 || !b.addonIds.every((x) => typeof x === 'string'))) return { field: 'addonIds', error: 'Invalid add-ons.' };
   return null;
 }
 
@@ -70,17 +77,19 @@ publicRoutes.post('/bookings', async (c) => {
 
   const service = await getService(c.env.DB, req.serviceId);
   if (!service) return c.json({ error: 'Unknown service', field: 'serviceId' }, 400);
+  const q = quote(service, req.addonIds ?? []);
+  if (!q) return c.json({ error: 'One of the add-ons is not offered for this service.', field: 'addonIds' }, 400);
 
   // Friendly check first: is this time still offered?
   const ctx = await loadCtx(c.env.DB, req.date, req.date, c.env.STUDIO_TZ);
-  if (!startsOn(req.date, service.durationMin, ctx).includes(req.startMin)) {
+  if (!startsOn(req.date, q.durationMin, ctx).includes(req.startMin)) {
     return c.json({ error: 'Sorry, that time is no longer available. Please choose another.', field: 'startMin' }, 409);
   }
 
   const id = crypto.randomUUID();
   const ref = makeRef();
   const db = c.env.DB;
-  const blocks = blocksFor(req.startMin, service.durationMin);
+  const blocks = blocksFor(req.startMin, q.durationMin);
 
   // The real guarantee: the booking and all its 30-minute blocks are saved in
   // one all-or-nothing batch. If another request grabbed any of these blocks
@@ -88,9 +97,10 @@ publicRoutes.post('/bookings', async (c) => {
   try {
     await db.batch([
       db.prepare(
-        `INSERT INTO bookings (id, ref, service_id, date, start_min, duration_min, price_pence, customer_name, customer_email, customer_phone, notes)
-         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)`
-      ).bind(id, ref, service.id, req.date, req.startMin, service.durationMin, service.pricePence, req.name.trim(), req.email.trim().toLowerCase(), req.phone.trim(), (req.notes ?? '').trim()),
+        `INSERT INTO bookings (id, ref, service_id, date, start_min, duration_min, price_pence, has_tbc, customer_name, customer_email, customer_phone, notes)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)`
+      ).bind(id, ref, service.id, req.date, req.startMin, q.durationMin, q.pricePence, q.hasTbc ? 1 : 0, req.name.trim(), req.email.trim().toLowerCase(), req.phone.trim(), (req.notes ?? '').trim()),
+      ...q.chosen.map((a) => db.prepare('INSERT INTO booking_addons (booking_id, addon_id, name, price_pence, extra_min) VALUES (?1, ?2, ?3, ?4, ?5)').bind(id, a.id, a.name, a.pricePence, a.extraMin)),
       ...blocks.map((b) => db.prepare('INSERT INTO booking_slots (date, slot_min, booking_id) VALUES (?1, ?2, ?3)').bind(req.date, b, id)),
     ]);
   } catch (err) {
@@ -102,7 +112,8 @@ publicRoutes.post('/bookings', async (c) => {
 
   const booking: Booking = {
     id, ref, serviceId: service.id, serviceName: service.name, date: req.date, startMin: req.startMin,
-    durationMin: service.durationMin, pricePence: service.pricePence, name: req.name.trim(), status: 'pending',
+    durationMin: q.durationMin, pricePence: q.pricePence, hasTbc: q.hasTbc, addons: q.chosen.map((a) => ({ id: a.id, name: a.name, pricePence: a.pricePence })),
+    name: req.name.trim(), status: 'pending',
   };
   return c.json(booking, 201);
 });
@@ -111,13 +122,14 @@ publicRoutes.post('/bookings', async (c) => {
 // contact details are left out on purpose.
 publicRoutes.get('/bookings/:id', async (c) => {
   const row = await c.env.DB.prepare(
-    `SELECT b.id, b.ref, b.service_id, s.name AS service_name, b.date, b.start_min, b.duration_min, b.price_pence, b.customer_name, b.status
+    `SELECT b.id, b.ref, b.service_id, s.name AS service_name, b.date, b.start_min, b.duration_min, b.price_pence, b.has_tbc, b.customer_name, b.status
      FROM bookings b JOIN services s ON s.id = b.service_id WHERE b.id = ?1`
   ).bind(c.req.param('id')).first<Record<string, never>>();
   if (!row) return c.json({ error: 'Booking not found' }, 404);
   const booking: Booking = {
     id: row.id, ref: row.ref, serviceId: row.service_id, serviceName: row.service_name, date: row.date, startMin: row.start_min,
-    durationMin: row.duration_min, pricePence: row.price_pence, name: row.customer_name, status: row.status,
+    durationMin: row.duration_min, pricePence: row.price_pence, hasTbc: !!row.has_tbc,
+    addons: (await addonsFor(c.env.DB, [row.id])).get(row.id) ?? [], name: row.customer_name, status: row.status,
   };
   return c.json(booking);
 });

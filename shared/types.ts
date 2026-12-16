@@ -1,5 +1,13 @@
 // Data shapes shared by the API and the React app.
 
+export type Addon = {
+  id: string;
+  name: string;
+  pricePence: number | null; // null = priced at the appointment
+  extraMin: number; // extra time it adds to the appointment
+  note: string | null;
+};
+
 export type Service = {
   id: string;
   category: string;
@@ -8,7 +16,11 @@ export type Service = {
   pricePence: number;
   durationMin: number;
   art: string | null;
+  addons: Addon[];
 };
+
+/** An add-on as saved on a booking (name and price copied at booking time). */
+export type ChosenAddon = { id: string; name: string; pricePence: number | null };
 
 export type DayStatus =
   | { date: string; available: true; freeSlots: number }
@@ -23,6 +35,7 @@ export type BookingRequest = {
   serviceId: string;
   date: string;
   startMin: number;
+  addonIds?: string[];
   name: string;
   email: string;
   phone: string;
@@ -39,7 +52,9 @@ export type Booking = {
   date: string;
   startMin: number;
   durationMin: number;
-  pricePence: number;
+  pricePence: number; // estimated total: service + add-ons with a set price
+  hasTbc: boolean; // true if some add-ons are priced at the appointment
+  addons: ChosenAddon[];
   name: string;
   status: BookingStatus;
 };

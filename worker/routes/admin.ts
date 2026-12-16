@@ -2,6 +2,7 @@ import { Hono, type Context } from 'hono';
 import { csrf } from 'hono/csrf';
 import { isDate } from '../../shared/time';
 import type { AdminBooking, BookingAction, Schedule, WeeklyHours } from '../../shared/types';
+import { addonsFor } from '../lib/bookingAddons';
 import { checkLogin, endSession, isAdmin, isLockedOut, requireAdmin, startSession } from '../lib/auth';
 
 export const adminRoutes = new Hono<{ Bindings: Env }>();
@@ -36,18 +37,19 @@ adminRoutes.use('*', requireAdmin);
 type Row = {
   id: string; ref: string; service_id: string; service_name: string; date: string; start_min: number; duration_min: number;
   price_pence: number; customer_name: string; customer_email: string; customer_phone: string; notes: string;
-  status: AdminBooking['status']; owner_note: string; created_at: string; decided_at: string | null;
+  status: AdminBooking['status']; has_tbc: number; owner_note: string; created_at: string; decided_at: string | null;
 };
-const toAdmin = (r: Row): AdminBooking => ({
+const toAdmin = (r: Row, addons: AdminBooking['addons'] = []): AdminBooking => ({
   id: r.id, ref: r.ref, serviceId: r.service_id, serviceName: r.service_name, date: r.date, startMin: r.start_min,
-  durationMin: r.duration_min, pricePence: r.price_pence, name: r.customer_name, email: r.customer_email,
+  durationMin: r.duration_min, pricePence: r.price_pence, hasTbc: !!r.has_tbc, addons, name: r.customer_name, email: r.customer_email,
   phone: r.customer_phone, notes: r.notes, status: r.status, ownerNote: r.owner_note, createdAt: r.created_at, decidedAt: r.decided_at,
 });
 const SELECT = `SELECT b.*, s.name AS service_name FROM bookings b JOIN services s ON s.id = b.service_id`;
 
 adminRoutes.get('/bookings', async (c) => {
   const { results } = await c.env.DB.prepare(`${SELECT} ORDER BY b.date DESC, b.start_min DESC LIMIT 1000`).all<Row>();
-  return c.json(results.map(toAdmin));
+  const addons = await addonsFor(c.env.DB, results.map((r) => r.id));
+  return c.json(results.map((r) => toAdmin(r, addons.get(r.id))));
 });
 
 // Allowed status changes: confirm or decline a request; cancel a request or confirmed booking.
@@ -79,7 +81,7 @@ adminRoutes.post('/bookings/:id/:action', async (c) => {
   const [update] = await db.batch(stmts);
   if (!update.meta.changes) return c.json({ error: `This booking can't be ${rule.to} (it may already have been changed).` }, 409);
   const row = await db.prepare(`${SELECT} WHERE b.id = ?1`).bind(id).first<Row>();
-  return c.json(toAdmin(row!));
+  return c.json(toAdmin(row!, (await addonsFor(db, [id])).get(id)));
 });
 
 // ---- Owner's schedule: weekly hours and days off ----

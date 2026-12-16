@@ -26,8 +26,10 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 export const api = {
   services: () => call<Service[]>('/services'),
   hours: () => call<WeeklyHours>('/hours'),
-  month: (serviceId: string, month: string) => call<MonthAvailability>(`/availability?serviceId=${encodeURIComponent(serviceId)}&month=${month}`),
-  day: (serviceId: string, date: string) => call<DaySlots>(`/availability/${date}?serviceId=${encodeURIComponent(serviceId)}`),
+  month: (serviceId: string, month: string, addons: string[] = []) =>
+    call<MonthAvailability>(`/availability?serviceId=${encodeURIComponent(serviceId)}&month=${month}&addons=${addons.join(',')}`),
+  day: (serviceId: string, date: string, addons: string[] = []) =>
+    call<DaySlots>(`/availability/${date}?serviceId=${encodeURIComponent(serviceId)}&addons=${addons.join(',')}`),
   book: (req: BookingRequest) => call<Booking>('/bookings', { method: 'POST', body: JSON.stringify(req) }),
   booking: (id: string) => call<Booking>(`/bookings/${encodeURIComponent(id)}`),
 };

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import type { DayStatus, Service } from '../../shared/types';
+import { quote } from '../../shared/pricing';
 import { fmtDuration, fmtPrice, fmtTime } from '../../shared/time';
 import Calendar from '../components/Calendar';
 import { ApiFail, api } from '../lib/api';
@@ -17,6 +18,7 @@ export default function Book() {
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const serviceId = params.get('service') ?? '';
+  const [addons, setAddons] = useState<string[]>([]);
 
   const [services, setServices] = useState<Service[] | null>(null);
   const [month, setMonth] = useState(thisMonth);
@@ -30,6 +32,9 @@ export default function Book() {
   const [refresh, setRefresh] = useState(0); // bump to re-fetch availability
 
   const service = useMemo(() => services?.find((s) => s.id === serviceId) ?? null, [services, serviceId]);
+  // Length and estimated price, including add-ons (same maths the server uses).
+  const q = useMemo(() => (service ? quote(service, addons) : null), [service, addons]);
+  const addonKey = addons.join(',');
 
   useEffect(() => { api.services().then(setServices).catch((e) => setError({ msg: e.message })); }, []);
 
@@ -38,30 +43,37 @@ export default function Book() {
     if (!service) return;
     let live = true;
     setDays(null);
-    api.month(service.id, month).then((r) => live && setDays(r.days)).catch((e) => live && setError({ msg: e.message }));
+    api.month(service.id, month, addonKey ? addonKey.split(',') : []).then((r) => live && setDays(r.days)).catch((e) => live && setError({ msg: e.message }));
     return () => { live = false; };
-  }, [service, month, refresh]);
+  }, [service, month, refresh, addonKey]);
 
   // Load time slots when a date is picked.
   useEffect(() => {
     if (!service || !date) return;
     let live = true;
     setSlots(null);
-    api.day(service.id, date).then((r) => live && setSlots(r.slots)).catch((e) => live && setError({ msg: e.message }));
+    api.day(service.id, date, addonKey ? addonKey.split(',') : []).then((r) => {
+      if (!live) return;
+      setSlots(r.slots);
+      // A longer appointment may no longer fit the time picked earlier.
+      setStart((s) => (s != null && !r.slots.includes(s) ? null : s));
+    }).catch((e) => live && setError({ msg: e.message }));
     return () => { live = false; };
-  }, [service, date, refresh]);
+  }, [service, date, refresh, addonKey]);
 
   function pickService(id: string) {
     setParams(id ? { service: id } : {}, { replace: true });
-    setDate(null); setStart(null); setError(null);
+    setDate(null); setStart(null); setError(null); setAddons([]);
   }
+
+  const toggleAddon = (id: string, on: boolean) => setAddons((list) => (on ? [...list, id] : list.filter((x) => x !== id)));
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!service || !date || start == null) return;
     setSending(true); setError(null);
     try {
-      const booking = await api.book({ serviceId: service.id, date, startMin: start, ...form });
+      const booking = await api.book({ serviceId: service.id, date, startMin: start, addonIds: addons, ...form });
       navigate(`/booking/${booking.id}`);
     } catch (err) {
       const f = err instanceof ApiFail ? err : new ApiFail(0, {});
@@ -106,8 +118,20 @@ export default function Book() {
             {service && (
               <div className="svc-pick">
                 <img src={serviceImage(service.art)} alt="" />
-                <div><b>{service.name}</b><p className="muted small">{service.description}</p></div>
+                <div><b>{service.name}</b><p className="muted small">{service.description}</p><Link className="link small" to={`/gallery?service=${service.id}`}>See examples of this style</Link></div>
               </div>
+            )}
+            {service && service.addons.length > 0 && (
+              <fieldset className="addon-list">
+                <legend>Add-ons <span className="muted">(optional)</span></legend>
+                {service.addons.map((a) => (
+                  <label key={a.id} className="check addon">
+                    <input type="checkbox" id={`addon-${a.id}`} checked={addons.includes(a.id)} onChange={(e) => toggleAddon(a.id, e.target.checked)} />
+                    <span className="grow">{a.name}{a.extraMin ? <small className="muted"> · adds {fmtDuration(a.extraMin)}</small> : null}{a.note && a.pricePence == null ? <small className="muted block">{a.note}</small> : null}</span>
+                    <span className={a.pricePence == null ? 'tbc' : 'addon-price'}>{a.pricePence == null ? 'Priced at appointment' : '+' + fmtPrice(a.pricePence)}</span>
+                  </label>
+                ))}
+              </fieldset>
             )}
           </section>
 
@@ -126,7 +150,7 @@ export default function Book() {
             {date && !slots && <p className="muted">Loading times…</p>}
             {date && slots && (slots.length ? (
               <>
-                <p className="muted small">{longDate(date)} · lasts about {fmtDuration(service!.durationMin)}</p>
+                <p className="muted small">{longDate(date)} · lasts about {fmtDuration(q!.durationMin)}</p>
                 <div className="slots" role="group" aria-label="Start times">
                   {slots.map((t) => (
                     <button type="button" key={t} className={`slot ${start === t ? 'sel' : ''}`} aria-pressed={start === t} onClick={() => setStart(t)}>{fmtTime(t)}</button>
@@ -156,13 +180,17 @@ export default function Book() {
           <h2>Your booking</h2>
           {service ? (
             <dl>
-              <div><dt>Service</dt><dd>{service.name}</dd></div>
+              <div><dt>Service</dt><dd className="split">{service.name}<span>{fmtPrice(service.pricePence)}</span></dd></div>
+              {q!.chosen.map((a) => (
+                <div key={a.id}><dt /><dd className="split sub">{a.name}<span className={a.pricePence == null ? 'tbc' : ''}>{a.pricePence == null ? 'On the day' : '+' + fmtPrice(a.pricePence)}</span></dd></div>
+              ))}
               <div><dt>Date</dt><dd>{date ? longDate(date) : <span className="muted">Not chosen</span>}</dd></div>
-              <div><dt>Time</dt><dd>{start != null ? `${fmtTime(start)} to ${fmtTime(start + service.durationMin)}` : <span className="muted">Not chosen</span>}</dd></div>
-              <div><dt>Length</dt><dd>{fmtDuration(service.durationMin)}</dd></div>
+              <div><dt>Time</dt><dd>{start != null ? `${fmtTime(start)} to ${fmtTime(start + q!.durationMin)}` : <span className="muted">Not chosen</span>}</dd></div>
+              <div><dt>Length</dt><dd>{fmtDuration(q!.durationMin)}</dd></div>
             </dl>
           ) : <p className="muted">Choose a service to start.</p>}
-          {service && <div className="total"><span>Price</span><b>{fmtPrice(service.pricePence)}</b></div>}
+          {q && <div className="total"><span>Estimated total</span><b>{fmtPrice(q.pricePence)}</b></div>}
+          {q?.hasTbc && <p className="small muted">Plus add-ons priced at your appointment.</p>}
           {error && !error.field && <p className="err" role="alert">{error.msg}</p>}
           <button className="btn block gold" type="submit" disabled={!ready || sending}>{sending ? 'Sending…' : 'Request booking'}</button>
           <p className="small muted">Nothing is charged now. The stylist reviews each request and confirms it. <Link to="/services">See all services</Link></p>

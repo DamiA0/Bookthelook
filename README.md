@@ -12,7 +12,7 @@ A full-stack booking demo for an invented hair studio (braids, cornrows, locs, n
 | API | Hono on Cloudflare Workers | Small, fast router that runs on Cloudflare's edge |
 | Database | Cloudflare D1 (SQLite) | Free tier, never sleeps, SQL constraints prevent double-booking |
 | Hosting | One Cloudflare Worker serves the site and `/api/*` | One deploy, one config, free |
-| App | PWA (installable on phones) | Coming in phase 3 |
+| App | PWA via vite-plugin-pwa (Workbox) | Installable on phones; the app shell and service list work offline |
 
 ## How double-booking is prevented
 
@@ -21,6 +21,22 @@ Each day is split into 30-minute blocks. A booking claims every block it covers 
 ## Availability
 
 Greyed-out calendar dates come from the owner's own schedule: their weekly working hours (`weekly_hours`), one-off days off (`time_off`), and days with no room left for the chosen service. The owner will edit these from the admin dashboard in phase 2.
+
+## Add-ons
+
+Each service lists the add-ons it offers. An add-on either has a set price or is "priced at appointment", and some add extra time (for example, waist length adds an hour).
+
+- The booking page sends the chosen add-ons when it asks for free times, so a longer appointment only gets start times it fits into.
+- One shared function (`shared/pricing.ts`) works out the total and the length. The page uses it to show the price, and the API uses it to save the booking, so the two always match.
+- Add-ons are copied onto the booking with their price at that moment, so changing a price later doesn't rewrite past bookings.
+
+## Gallery
+
+`/gallery` has one column per category (braids, cornrows, twists, locs, natural).
+
+- Filter by category, then by a single service. The filter is kept in the URL, so filtered views can be shared.
+- Tap a look to open it larger, with Previous/Next and "Book this look".
+- On phones, each category becomes a row you swipe sideways.
 
 ## Admin (Studio)
 
@@ -81,7 +97,7 @@ archive/     First plain-JavaScript prototype (kept for reference)
 - [x] Phase 0: React + Worker skeleton deployed
 - [x] Phase 1: Services, availability calendar, guest booking, double-booking protection
 - [x] Phase 2: Admin sign-in, dashboard, owner-controlled availability
-- [ ] Phase 3: PWA, design polish, gallery
+- [x] Phase 3: PWA, add-ons, gallery
 - [ ] Phase 4: Email notifications and reminders
 - [ ] Phase 5: Help centre (scripted answers + AI)
 - [ ] Phase 6: Customer accounts

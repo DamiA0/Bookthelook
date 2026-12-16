@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import type { WeeklyHours } from '../../shared/types';
 import { fmtTime } from '../../shared/time';
 import { api } from '../lib/api';
+import InstallButton from './InstallButton';
 
 export function Logo() {
   return (
@@ -45,6 +46,8 @@ export default function Layout() {
           <button className="menu-btn" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}><span /><span /><span /></button>
           <nav className={open ? 'open' : ''} aria-label="Main">
             <NavLink to="/services">Services</NavLink>
+            <NavLink to="/gallery">Gallery</NavLink>
+            <InstallButton />
             <NavLink to="/book" className="btn small gold">Book now</NavLink>
           </nav>
         </div>

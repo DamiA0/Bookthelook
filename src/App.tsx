@@ -4,6 +4,7 @@ import Book from './pages/Book';
 import Confirmation from './pages/Confirmation';
 import Home from './pages/Home';
 import Services from './pages/Services';
+import Gallery from './pages/Gallery';
 import AdminLogin from './pages/admin/Login';
 import Dashboard from './pages/admin/Dashboard';
 
@@ -17,6 +18,7 @@ const router = createBrowserRouter([
     children: [
       { path: '/', element: <Home /> },
       { path: '/services', element: <Services /> },
+      { path: '/gallery', element: <Gallery /> },
       { path: '/book', element: <Book /> },
       { path: '/booking/:id', element: <Confirmation /> },
       { path: '/admin/login', element: <AdminLogin /> },

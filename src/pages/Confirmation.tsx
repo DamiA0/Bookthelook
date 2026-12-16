@@ -31,7 +31,8 @@ export default function Confirmation() {
           <div><dt>Service</dt><dd>{booking.serviceName}</dd></div>
           <div><dt>Date</dt><dd>{date}</dd></div>
           <div><dt>Time</dt><dd>{fmtTime(booking.startMin)} to {fmtTime(booking.startMin + booking.durationMin)} ({fmtDuration(booking.durationMin)})</dd></div>
-          <div><dt>Price</dt><dd>{fmtPrice(booking.pricePence)}</dd></div>
+          {booking.addons.length > 0 && <div><dt>Add-ons</dt><dd>{booking.addons.map((a) => `${a.name} (${a.pricePence == null ? 'priced at appointment' : fmtPrice(a.pricePence)})`).join(', ')}</dd></div>}
+          <div><dt>Estimated total</dt><dd>{fmtPrice(booking.pricePence)}{booking.hasTbc ? ' + items priced at your appointment' : ''}</dd></div>
         </dl>
         <p className="small muted">Keep this page or your reference number. Email updates are coming in a later version of this demo.</p>
         <div className="row center"><Link className="btn" to="/">Back to home</Link><Link className="btn ghost" to="/book">Book another</Link></div>

@@ -35,12 +35,21 @@ export default function Services() {
             <div className="svc-grid">
               {services.filter((s) => s.category === c.id).map((s) => (
                 <article key={s.id} className="svc">
-                  <img src={serviceImage(s.art)} alt="" loading="lazy" />
+                  <Link to={`/gallery?service=${s.id}`} className="svc-img" aria-label={`Examples of ${s.name}`}><img src={serviceImage(s.art)} alt="" loading="lazy" /><span className="see">See examples</span></Link>
                   <div className="svc-body">
                     <div className="svc-top"><h3>{s.name}</h3><b className="price">{fmtPrice(s.pricePence)}</b></div>
                     <p className="muted small">{fmtDuration(s.durationMin)}</p>
                     <p>{s.description}</p>
-                    <Link className="btn small" to={`/book?service=${s.id}`}>Book this</Link>
+                    {s.addons.length > 0 && (
+                      <details className="addons">
+                        <summary>Add-ons ({s.addons.length})</summary>
+                        <ul>{s.addons.map((a) => <li key={a.id}><span>{a.name}</span><span className={a.pricePence == null ? 'tbc' : ''}>{a.pricePence == null ? 'Priced at appointment' : '+' + fmtPrice(a.pricePence)}</span></li>)}</ul>
+                      </details>
+                    )}
+                    <div className="row svc-actions">
+                      <Link className="btn small" to={`/book?service=${s.id}`}>Book this</Link>
+                      <Link className="btn small ghost" to={`/gallery?service=${s.id}`}>See examples</Link>
+                    </div>
                   </div>
                 </article>
               ))}
