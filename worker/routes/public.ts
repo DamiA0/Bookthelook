@@ -11,6 +11,12 @@ publicRoutes.get('/services', async (c) => {
   return c.json(await listServices(c.env.DB));
 });
 
+// The owner's weekly opening hours (shown in the footer). Index 0 = Sunday.
+publicRoutes.get('/hours', async (c) => {
+  const { results } = await c.env.DB.prepare('SELECT open_min, close_min FROM weekly_hours ORDER BY weekday').all<{ open_min: number | null; close_min: number | null }>();
+  return c.json(results.map((r) => (r.open_min == null || r.close_min == null ? null : { openMin: r.open_min, closeMin: r.close_min })));
+});
+
 // Calendar data: which dates in a month have room for this service.
 publicRoutes.get('/availability', async (c) => {
   const { serviceId = '', month = '' } = c.req.query();

@@ -45,3 +45,23 @@ export type Booking = {
 };
 
 export type ApiError = { error: string; field?: string };
+
+// ---- Admin ----
+export type AdminBooking = Booking & {
+  email: string;
+  phone: string;
+  notes: string;
+  ownerNote: string;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+export type BookingAction = 'confirm' | 'decline' | 'cancel';
+
+/** Index 0 = Sunday. null = not working that day. */
+export type WeeklyHours = ({ openMin: number; closeMin: number } | null)[];
+
+export type Schedule = {
+  hours: WeeklyHours;
+  timeOff: { date: string; reason: string | null; bookings: number }[];
+};

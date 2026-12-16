@@ -1,0 +1,4 @@
+# Copy to .dev.vars, or run: npm run admin:password -- --local
+ADMIN_EMAIL="you@example.com"
+ADMIN_PASSWORD_HASH="pbkdf2$100000$...$..."
+SESSION_SECRET="random-32-byte-base64"

@@ -4,6 +4,8 @@ import Book from './pages/Book';
 import Confirmation from './pages/Confirmation';
 import Home from './pages/Home';
 import Services from './pages/Services';
+import AdminLogin from './pages/admin/Login';
+import Dashboard from './pages/admin/Dashboard';
 
 function NotFound() {
   return <div className="wrap section narrow center"><h1>Page not found</h1><Link className="btn" to="/">Go home</Link></div>;
@@ -17,6 +19,8 @@ const router = createBrowserRouter([
       { path: '/services', element: <Services /> },
       { path: '/book', element: <Book /> },
       { path: '/booking/:id', element: <Confirmation /> },
+      { path: '/admin/login', element: <AdminLogin /> },
+      { path: '/admin', element: <Dashboard /> },
       { path: '*', element: <NotFound /> },
     ],
   },

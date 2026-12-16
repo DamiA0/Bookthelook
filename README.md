@@ -22,13 +22,38 @@ Each day is split into 30-minute blocks. A booking claims every block it covers 
 
 Greyed-out calendar dates come from the owner's own schedule: their weekly working hours (`weekly_hours`), one-off days off (`time_off`), and days with no room left for the chosen service. The owner will edit these from the admin dashboard in phase 2.
 
+## Admin (Studio)
+
+Sign in at `/admin`. The dashboard has:
+
+- **Requests:** confirm or decline pending bookings, with an optional note. Declining releases the time.
+- **Upcoming:** confirmed appointments grouped by day, with Cancel (also releases the time).
+- **All bookings:** search and filter by status.
+- **Availability:** set weekly working hours and add or remove days off. The customer calendar and the footer update straight away.
+
+Security:
+
+- Only a salted PBKDF2 hash of the password is stored, as a Worker secret.
+- After signing in, the browser holds a signed token (JWT) in an HttpOnly, Secure, SameSite=Strict cookie that lasts 8 hours.
+- Every `/api/admin` route checks that token on the server.
+- Five failed sign-ins from one IP address lock that address out for 15 minutes.
+- Admin requests from other websites are rejected (Origin check).
+- Status changes are guarded in SQL (`WHERE status IN (...)`), so a double click can't confirm or cancel twice.
+
 ## Run locally
 
 ```
 npm install
 npm run db:migrate:local
+npm run admin:password -- --local   # choose a local admin email and password
 npm run dev
 npm test
+```
+
+Set the live admin login (stored as Cloudflare secrets):
+
+```
+npm run admin:password
 ```
 
 Open http://localhost:5173. The API is at http://localhost:5173/api/health.
@@ -55,7 +80,7 @@ archive/     First plain-JavaScript prototype (kept for reference)
 
 - [x] Phase 0: React + Worker skeleton deployed
 - [x] Phase 1: Services, availability calendar, guest booking, double-booking protection
-- [ ] Phase 2: Admin sign-in, dashboard, owner-controlled availability
+- [x] Phase 2: Admin sign-in, dashboard, owner-controlled availability
 - [ ] Phase 3: PWA, design polish, gallery
 - [ ] Phase 4: Email notifications and reminders
 - [ ] Phase 5: Help centre (scripted answers + AI)

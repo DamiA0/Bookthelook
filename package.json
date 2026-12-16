@@ -12,7 +12,8 @@
     "cf-typegen": "wrangler types",
     "test": "vitest run",
     "db:migrate:local": "wrangler d1 migrations apply bookthelook-db --local",
-    "db:migrate:remote": "wrangler d1 migrations apply bookthelook-db --remote"
+    "db:migrate:remote": "wrangler d1 migrations apply bookthelook-db --remote",
+    "admin:password": "node scripts/set-admin-password.mjs"
   },
   "dependencies": {
     "hono": "^5.0.3",

@@ -1,4 +1,4 @@
-import type { ApiError, Booking, BookingRequest, DaySlots, MonthAvailability, Service } from '../../shared/types';
+import type { AdminBooking, ApiError, Booking, BookingAction, BookingRequest, DaySlots, MonthAvailability, Schedule, Service, WeeklyHours } from '../../shared/types';
 
 // Thin wrappers around fetch so pages get typed data and readable errors.
 export class ApiFail extends Error {
@@ -25,8 +25,23 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
 
 export const api = {
   services: () => call<Service[]>('/services'),
+  hours: () => call<WeeklyHours>('/hours'),
   month: (serviceId: string, month: string) => call<MonthAvailability>(`/availability?serviceId=${encodeURIComponent(serviceId)}&month=${month}`),
   day: (serviceId: string, date: string) => call<DaySlots>(`/availability/${date}?serviceId=${encodeURIComponent(serviceId)}`),
   book: (req: BookingRequest) => call<Booking>('/bookings', { method: 'POST', body: JSON.stringify(req) }),
   booking: (id: string) => call<Booking>(`/bookings/${encodeURIComponent(id)}`),
+};
+
+const send = (method: string, body?: unknown): RequestInit => ({ method, body: body === undefined ? undefined : JSON.stringify(body) });
+
+export const adminApi = {
+  me: () => call<{ admin: boolean }>('/admin/me'),
+  login: (email: string, password: string) => call<{ ok: true }>('/admin/login', send('POST', { email, password })),
+  logout: () => call<{ ok: true }>('/admin/logout', send('POST', {})),
+  bookings: () => call<AdminBooking[]>('/admin/bookings'),
+  act: (id: string, action: BookingAction, note: string) => call<AdminBooking>(`/admin/bookings/${id}/${action}`, send('POST', { note })),
+  schedule: () => call<Schedule>('/admin/schedule'),
+  saveHours: (hours: WeeklyHours) => call<Schedule>('/admin/hours', send('PUT', { hours })),
+  addTimeOff: (date: string, reason: string) => call<Schedule>('/admin/time-off', send('POST', { date, reason })),
+  removeTimeOff: (date: string) => call<Schedule>(`/admin/time-off/${date}`, send('DELETE')),
 };

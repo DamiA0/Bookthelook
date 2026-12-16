@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
+import type { WeeklyHours } from '../../shared/types';
+import { fmtTime } from '../../shared/time';
+import { api } from '../lib/api';
 
 export function Logo() {
   return (
@@ -7,6 +10,22 @@ export function Logo() {
       <circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" strokeWidth="1.5" />
       <path d="M14 9c8 5 8 9 0 14s-8 9 0 9M26 9c-8 5-8 9 0 14s8 9 0 9" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
+  );
+}
+
+const DAY = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+// Opening hours from the database, so they update when the owner changes them.
+function OpeningHours() {
+  const [hours, setHours] = useState<WeeklyHours | null>(null);
+  useEffect(() => { api.hours().then(setHours).catch(() => {}); }, []);
+  if (!hours) return <p className="muted">Loading…</p>;
+  return (
+    <p>
+      {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+        <span key={d} className="hrs"><span>{DAY[d]}</span><span>{hours[d] ? `${fmtTime(hours[d].openMin)} to ${fmtTime(hours[d].closeMin)}` : 'Closed'}</span></span>
+      ))}
+    </p>
   );
 }
 
@@ -34,8 +53,8 @@ export default function Layout() {
       <footer className="site-footer">
         <div className="wrap foot">
           <div><b className="foot-logo">Book the Look</b><p>Studio 4, 21 Mercer Yard, London E8</p></div>
-          <div><b>Hours</b><p>Tue, Wed, Fri 9:00 to 18:00<br />Thu 10:00 to 19:00 · Sat 8:00 to 17:00</p></div>
-          <div><b>Explore</b><p><Link to="/services">Services & prices</Link><br /><Link to="/book">Book an appointment</Link></p></div>
+          <div><b>Hours</b><OpeningHours /></div>
+          <div><b>Explore</b><p><Link to="/services">Services & prices</Link><br /><Link to="/book">Book an appointment</Link><br /><Link to="/admin">Studio sign-in</Link></p></div>
         </div>
         <p className="wrap small demo-line">Portfolio demo: Book the Look is an invented studio. Bookings are real records in the demo database but no appointment will take place.</p>
       </footer>
