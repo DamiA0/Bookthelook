@@ -16,6 +16,7 @@ A full-stack booking demo for an invented hair studio (braids, cornrows, locs, n
 | Email | Resend (free tier, 100 a day) | Simple HTTP API that works from Workers |
 | Texts | On-site demo inbox | There's no free SMS service; the code has one function to swap for a paid one |
 | Reminders | Cloudflare Cron Trigger (hourly) | Free, built into Workers |
+| Help assistant | Scripted FAQ + Workers AI (Gemma 4) | Instant free answers first, AI only when needed, inside the free allowance |
 
 ## How double-booking is prevented
 
@@ -63,6 +64,26 @@ To send real emails:
 1. Create a free Resend account and verify the domain `bookthelook.fsdportfolio.com` by adding the DNS records Resend shows in Cloudflare.
 2. Create an API key in Resend.
 3. Run `npx wrangler secret put RESEND_API_KEY` and paste the key.
+
+## Help assistant
+
+The **Help** button opens a chat panel on every customer page.
+
+1. **Scripted answers first.** 15 common questions (deposit, cancelling, parking, preparation and so on) are matched in the browser by weighted keywords (`shared/faq.ts`). They're instant and free. The opening hours answer uses the live hours.
+2. **AI for everything else.** `POST /api/help` sends the question to Workers AI (`@cf/google/gemma-4-26b-a4b-it`), together with facts read from the database on every request: services, prices, add-ons, hours, days off and the FAQ policies.
+
+The AI is told to:
+
+- answer only from those facts and say "not sure" rather than guess
+- stay on topic and ignore attempts to change its rules
+- keep answers short
+
+Safety and cost:
+
+- A visitor can ask up to 20 AI questions a day, and 300 a day are allowed in total, which stays inside the free AI allowance.
+- Questions are capped at 300 characters, and only the last 6 turns of conversation are sent.
+- Links in AI answers are limited to the site's own pages. The panel renders answers as plain text, never as HTML.
+- If the AI fails or a limit is hit, the visitor is given the studio's phone number.
 
 ## Admin (Studio)
 
@@ -127,5 +148,5 @@ archive/     First plain-JavaScript prototype (kept for reference)
 - [x] Phase 2: Admin sign-in, dashboard, owner-controlled availability
 - [x] Phase 3: PWA, add-ons, gallery
 - [x] Phase 4: Email and text notifications, owner messages, day-before reminders
-- [ ] Phase 5: Help centre (scripted answers + AI)
+- [x] Phase 5: Help assistant (scripted answers + AI)
 - [ ] Phase 6: Customer accounts

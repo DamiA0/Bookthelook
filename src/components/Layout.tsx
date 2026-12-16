@@ -4,6 +4,7 @@ import type { WeeklyHours } from '../../shared/types';
 import { fmtTime } from '../../shared/time';
 import { api } from '../lib/api';
 import InstallButton from './InstallButton';
+import HelpChat from './HelpChat';
 
 export function Logo() {
   return (
@@ -61,6 +62,7 @@ export default function Layout() {
         </div>
         <p className="wrap small demo-line">Portfolio demo: Book the Look is an invented studio. Bookings are real records in the demo database but no appointment will take place.</p>
       </footer>
+      <HelpChat />
     </>
   );
 }

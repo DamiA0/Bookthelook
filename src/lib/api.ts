@@ -32,6 +32,8 @@ export const api = {
     call<DaySlots>(`/availability/${date}?serviceId=${encodeURIComponent(serviceId)}&addons=${addons.join(',')}`),
   book: (req: BookingRequest) => call<Booking>('/bookings', { method: 'POST', body: JSON.stringify(req) }),
   booking: (id: string) => call<Booking>(`/bookings/${encodeURIComponent(id)}`),
+  help: (question: string, history: { role: 'user' | 'assistant'; content: string }[]) =>
+    call<{ answer: string }>('/help', { method: 'POST', body: JSON.stringify({ question, history }) }),
   messages: (id: string) => call<Message[]>(`/bookings/${encodeURIComponent(id)}/messages`),
 };
 

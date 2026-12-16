@@ -18,6 +18,8 @@
       "migrations_dir": "migrations"
     }
   ],
+  // Workers AI: free daily allowance, used by the help assistant for questions the FAQ can't answer.
+  "ai": { "binding": "AI", "remote": true },
   "vars": {
     // The studio's time zone: "today" and opening hours are worked out in this zone.
     "STUDIO_TZ": "Europe/London",

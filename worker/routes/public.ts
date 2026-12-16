@@ -5,7 +5,8 @@ import type { Booking, BookingRequest, DaySlots, MonthAvailability } from '../..
 import { addonsFor, parseIds } from '../lib/bookingAddons';
 import { loadBooking } from '../lib/bookings';
 import { notify } from '../lib/notify';
-import { mask } from '../lib/templates';
+import { mask, STUDIO } from '../lib/templates';
+import { aiText, cleanHistory, MAX_QUESTION, MODEL, overLimit, safeLinks, studioFacts, systemPrompt } from '../lib/help';
 import type { Message } from '../../shared/types';
 import { dayStatus, loadCtx, startsOn } from '../lib/availability';
 import { getService, listServices } from '../lib/services';
@@ -155,4 +156,32 @@ publicRoutes.get('/bookings/:id/messages', async (c) => {
     delivery: r.delivery as Message['delivery'], createdAt: r.created_at,
   }));
   return c.json(list);
+});
+
+// Help assistant: questions the scripted answers didn't cover.
+publicRoutes.post('/help', async (c) => {
+  const { question, history } = await c.req.json<{ question?: unknown; history?: unknown }>().catch(() => ({ question: undefined, history: undefined }));
+  if (typeof question !== 'string' || !question.trim()) return c.json({ error: 'Please type a question.' }, 400);
+  if (question.length > MAX_QUESTION) return c.json({ error: `Please keep questions under ${MAX_QUESTION} characters.` }, 400);
+
+  const ip = c.req.header('CF-Connecting-IP') ?? 'local';
+  if (await overLimit(c.env.DB, ip, c.env.STUDIO_TZ)) {
+    return c.json({ error: `The assistant has answered a lot of questions today. Please call us on ${STUDIO.phone} or try again tomorrow.` }, 429);
+  }
+
+  try {
+    const messages = [
+      { role: 'system' as const, content: systemPrompt(await studioFacts(c.env.DB, c.env.STUDIO_TZ)) },
+      ...cleanHistory(history),
+      { role: 'user' as const, content: question.trim() },
+    ];
+    // Thinking is turned off: answers are short look-ups from the facts, and it keeps each question fast and cheap.
+    const out = await c.env.AI.run(MODEL, { messages, max_tokens: 320, temperature: 0.2, chat_template_kwargs: { enable_thinking: false } } as never);
+    const answer = safeLinks(aiText(out).trim());
+    if (!answer) throw new Error('empty AI response');
+    return c.json({ answer });
+  } catch (err) {
+    console.error('help AI failed', err);
+    return c.json({ error: `Sorry, I can't answer that right now. Please call us on ${STUDIO.phone}.` }, 503);
+  }
 });
