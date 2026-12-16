@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { adminApi } from '../../lib/api';
+import SignInSwitch from '../../components/SignInSwitch';
 
 export default function AdminLogin() {
   const navigate = useNavigate();
@@ -29,8 +30,9 @@ export default function AdminLogin() {
   return (
     <div className="wrap section narrow auth">
       <form className="card" onSubmit={submit}>
+        <SignInSwitch />
         <h1>Studio sign-in</h1>
-        <p className="muted">For the salon owner. Customers don't need an account to book.</p>
+        <p className="muted">For the studio owner and staff, to manage bookings and availability.</p>
         <label className="field"><span>Email</span><input id="admin-email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} required /></label>
         <label className="field"><span>Password</span><input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required /></label>
         {error && <p className="err" role="alert">{error}</p>}

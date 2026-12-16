@@ -398,3 +398,9 @@ button.chip { background: none; cursor: pointer; font-family: inherit; }
 .past-h { margin-top: 36px; }
 .acct-line { margin-top: 28px; }
 .empty.card { text-align: center; }
+
+/* Customer / staff switch on the sign-in pages */
+.who { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; background: var(--soft); border-radius: 999px; margin-bottom: 22px; }
+.who a { text-align: center; padding: 10px 12px; min-height: 44px; border-radius: 999px; font-weight: 600; font-size: 15px; color: var(--muted); text-decoration: none; }
+.who a:hover { color: var(--ink); }
+.who a.active { background: var(--ink); color: var(--bg); }

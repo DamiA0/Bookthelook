@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 import { ApiFail, accountApi } from '../../lib/api';
 import { safeNext, useAccount } from '../../lib/account';
+import SignInSwitch from '../../components/SignInSwitch';
 
 // Sign in and create account share one form; `mode` decides which fields show.
 export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
@@ -38,6 +39,7 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
   return (
     <div className="wrap section narrow auth">
       <div className="card">
+        {mode === 'login' && !fromBooking && <SignInSwitch />}
         <h1>{mode === 'login' ? 'Sign in' : 'Create your account'}</h1>
         <p className="muted">
           {fromBooking ? 'Your booking choices are saved. ' : ''}
@@ -66,7 +68,6 @@ export default function AuthForm({ mode }: { mode: 'login' | 'signup' }) {
           {mode === 'login' ? 'New here? ' : 'Already have an account? '}
           <Link to={other}>{mode === 'login' ? 'Create an account' : 'Sign in'}</Link>
         </p>
-        {mode === 'login' && <p className="small center muted">Studio owner? <Link to="/admin/login">Sign in to the dashboard</Link></p>}
       </div>
     </div>
   );
