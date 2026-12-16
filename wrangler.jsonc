@@ -1,0 +1,15 @@
+// Cloudflare Worker config: one Worker serves the React site and the /api routes.
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bookthelook",
+  "main": "worker/index.ts",
+  "compatibility_date": "2026-06-01",
+  "assets": {
+    // Unknown paths fall back to index.html so React Router can handle them.
+    "not_found_handling": "single-page-application",
+    // Requests to /api/* go to the Worker code first, everything else is a static file.
+    "run_worker_first": ["/api/*"]
+  },
+  "routes": [{ "pattern": "bookthelook.fsdportfolio.com", "custom_domain": true }],
+  "observability": { "enabled": true }
+}

@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Book the Look</title>
+<meta name="claude:search" content="A demo booking website for a braids, cornrows and natural hair studio. Clients browse services with prices and add-ons, filter a gallery of styles by category, sign up and request appointments on a calendar where unavailable dates are greyed out. The studio owner confirms or declines requests from a dashboard, and every email and text the system sends appears in a demo inbox. Deep plum and gold salon look, installable as a phone app.">
+<meta name="description" content="Book braids, cornrows, twists, locs and silk presses online. See prices, add-ons and example looks, then request a time.">
+<meta name="theme-color" content="#2a1420">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Book the Look">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,500;6..96,600&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="site-header">
+  <div class="wrap bar">
+    <a class="logo" href="#home" aria-label="Book the Look home">
+      <svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M14 9c8 5 8 9 0 14s-8 9 0 9M26 9c-8 5-8 9 0 14s8 9 0 9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+      <span>Book the Look</span>
+    </a>
+    <button class="menu-btn" data-act="menu" aria-label="Menu"><span></span><span></span><span></span></button>
+    <nav id="nav" aria-label="Main"></nav>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"></main>
+
+<footer class="site-footer">
+  <div class="wrap foot">
+    <div>
+      <b class="foot-logo">Book the Look</b>
+      <p>Studio 4, 21 Mercer Yard, London E8<br>+44 7700 900000 · studio@bookthelook.demo</p>
+    </div>
+    <div>
+      <b>Hours</b>
+      <p>Tue, Wed, Fri 9:00 to 18:00<br>Thu 10:00 to 19:00 · Sat 8:00 to 17:00<br>Sun and Mon closed</p>
+    </div>
+    <div>
+      <b>Explore</b>
+      <p><a href="#services">Services &amp; prices</a><br><a href="#gallery">Gallery</a><br><a href="#book">Book now</a><br><a href="#studio">Studio login</a></p>
+    </div>
+  </div>
+  <p class="wrap small demo-line">Demo site: the studio, people and bookings are sample data. Emails and texts are shown in the demo inbox instead of being sent.</p>
+</footer>
+
+<button class="inbox-fab" data-act="open-inbox" aria-label="Open demo inbox">
+  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18v12H3z M3 7l9 6 9-6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+  <span>Demo inbox</span><b id="inbox-count" hidden>0</b>
+</button>
+<aside id="inbox" class="drawer" hidden aria-label="Demo inbox">
+  <header class="drawer-head">
+    <div><h2>Demo inbox</h2><p class="small muted">Every email and text the system sends lands here.</p></div>
+    <button class="x" data-act="close-inbox" aria-label="Close inbox">&times;</button>
+  </header>
+  <div id="inbox-body"></div>
+</aside>
+
+<div id="modal-root" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+
+<script type="module" src="js/app.js"></script>
+</body>
+</html>

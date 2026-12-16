@@ -1,0 +1,21 @@
+{
+  "name": "Book the Look",
+  "short_name": "Book the Look",
+  "description": "Book braids, cornrows, twists, locs and silk presses.",
+  "start_url": "./index.html#home",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#2a1420",
+  "theme_color": "#2a1420",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "icons/icon-512-maskable.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml" }
+  ],
+  "shortcuts": [
+    { "name": "Book now", "url": "./index.html#book" },
+    { "name": "My bookings", "url": "./index.html#account" }
+  ]
+}

@@ -1,0 +1,13 @@
+:root {
+  --plum: #2a1420;
+  --gold: #c8963e;
+  --display: 'Bodoni Moda', Didot, Georgia, serif;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--plum); color: #fff; font: 17px/1.55 Manrope, system-ui, sans-serif; }
+.hero { min-height: 100svh; display: grid; place-content: center; justify-items: center; gap: 8px; padding: 24px; text-align: center; }
+.hero h1 { font-family: var(--display); font-weight: 500; font-size: clamp(40px, 7vw, 64px); line-height: 1.05; margin: 12px 0 0; }
+.hero p { margin: 0; max-width: 34ch; color: #e7d2db; }
+.status { margin-top: 20px !important; font-size: 14px; padding: 6px 14px; border-radius: 99px; background: rgba(255, 255, 255, .08); }
+.status.ok { color: #9fe0bc; }
+.status.bad { color: #f0a0ae; }
